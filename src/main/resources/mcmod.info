@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "cybermine",
+    "name": "CyberMine",
+    "description": "Character interface and cybernetic implants for Minecraft 1.12.2.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["Nitrolit"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]
