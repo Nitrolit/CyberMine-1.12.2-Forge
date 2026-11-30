@@ -8,14 +8,14 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 @Mod.EventBusSubscriber(modid = CyberMine.MODID)
 public final class ModItems {
-    public static final Item KEREZNIKOV = item("kere znikov", "tooltip.cybermine.operating_system");
+    public static final Item KEREZNIKOV = item("kereznikov", "tooltip.cybermine.operating_system");
     public static final Item SANDEVISTAN_APOGEE = item("sandevistan_apogee", "tooltip.cybermine.operating_system");
     public static final Item ZETATECH_SANDEVISTAN = item("zetatech_sandevistan", "tooltip.cybermine.operating_system");
     public static final Item MILITECH_SONG = item("militech_song", "tooltip.cybermine.operating_system");
 
-    public static final Item KIroshi_FATALIST = item("kiroshi_fatalist", "tooltip.cybermine.face");
-    public static final Item KIroshi_SEER = item("kiroshi_seer", "tooltip.cybermine.face");
-    public static final Item KIroshi_ORACLE = item("kiroshi_oracle", "tooltip.cybermine.face");
+    public static final Item KIROSHI_FATALIST = item("kiroshi_fatalist", "tooltip.cybermine.face");
+    public static final Item KIROSHI_SEER = item("kiroshi_seer", "tooltip.cybermine.face");
+    public static final Item KIROSHI_ORACLE = item("kiroshi_oracle", "tooltip.cybermine.face");
 
     public static final Item GORILLA_ARMS = item("electric_gorilla_arms", "tooltip.cybermine.arms");
     public static final Item PROJECTILE_LAUNCH_SYSTEM = item("projectile_launch_system", "tooltip.cybermine.arms");
@@ -36,9 +36,9 @@ public final class ModItems {
                 SANDEVISTAN_APOGEE,
                 ZETATECH_SANDEVISTAN,
                 MILITECH_SONG,
-                KIroshi_FATALIST,
-                KIroshi_SEER,
-                KIroshi_ORACLE,
+                KIROSHI_FATALIST,
+                KIROSHI_SEER,
+                KIROSHI_ORACLE,
                 GORILLA_ARMS,
                 PROJECTILE_LAUNCH_SYSTEM,
                 MONOWIRE,
