@@ -9,7 +9,7 @@ import org.lwjgl.input.Keyboard;
 
 public class ClientProxy extends CommonProxy {
     public static final KeyBinding OPEN_MENU = new KeyBinding(
-            "key.cybermine.menu", Keyboard.KEY_I, "key.categories.cybermine");
+            "key.cybermine.menu", Keyboard.KEY_M, "key.categories.cybermine");
 
     @Override
     public void init(FMLInitializationEvent event) {
