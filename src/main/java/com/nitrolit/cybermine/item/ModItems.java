@@ -8,7 +8,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 @Mod.EventBusSubscriber(modid = CyberMine.MODID)
 public final class ModItems {
-    public static final Item KEREZNIKOV = item("kereznikov", "tooltip.cybermine.operating_system");
+    public static final Item KEREZNIKOV = item("kereznikov", "tooltip.cybermine.nervous_system");
     public static final Item SANDEVISTAN_APOGEE = item("sandevistan_apogee", "tooltip.cybermine.operating_system");
     public static final Item ZETATECH_SANDEVISTAN = item("zetatech_sandevistan", "tooltip.cybermine.operating_system");
     public static final Item MILITECH_SONG = item("militech_song", "tooltip.cybermine.operating_system");

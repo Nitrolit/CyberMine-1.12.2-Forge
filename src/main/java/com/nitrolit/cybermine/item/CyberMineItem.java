@@ -6,7 +6,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
-import net.minecraft.entity.player.EntityPlayer;
 
 import java.util.List;
 
@@ -22,7 +21,9 @@ public class CyberMineItem extends Item {
     }
 
     @Override
-    public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, net.minecraft.client.util.ITooltipFlag flagIn) {
+    public void addInformation(ItemStack stack, World worldIn, List<String> tooltip,
+                               net.minecraft.client.util.ITooltipFlag flagIn) {
         tooltip.add(I18n.translateToLocal(descriptionKey));
+        tooltip.add(I18n.translateToLocal("tooltip.cybermine.cyberware"));
     }
 }
