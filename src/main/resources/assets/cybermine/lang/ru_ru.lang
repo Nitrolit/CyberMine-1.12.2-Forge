@@ -1,3 +1,4 @@
+item.cybermine.cyberware_dealer_egg.name=Яйцо торговца киберимплантами
 item.cybermine.kereznikov.name=Керезников
 item.cybermine.sandevistan_apogee.name=Сандевистан «Апогей»
 item.cybermine.zetatech_sandevistan.name=Зетатех Сандевистан
@@ -9,7 +10,6 @@ item.cybermine.electric_gorilla_arms.name=Электрические руки г
 item.cybermine.projectile_launch_system.name=Система запуска снарядов
 item.cybermine.monowire.name=Моноструна
 item.cybermine.mantis_blades_maxtac.name=Клинки богомола («Макс-так»)
-
 tooltip.cybermine.operating_system=Киберимпланты (Операционная система)
 tooltip.cybermine.face=Киберимпланты (лицо)
 tooltip.cybermine.arms=Киберимпланты (руки)
