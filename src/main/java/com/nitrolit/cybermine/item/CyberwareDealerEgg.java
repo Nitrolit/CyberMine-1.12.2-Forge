@@ -1,10 +1,9 @@
 package com.nitrolit.cybermine.item;
 
 import com.nitrolit.cybermine.CyberMine;
+import com.nitrolit.cybermine.entity.EntityCyberwareDealer;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -25,11 +24,9 @@ public class CyberwareDealerEgg extends Item {
                                      EnumFacing facing, float hitX, float hitY, float hitZ) {
         if (!world.isRemote) {
             BlockPos spawnPos = pos.offset(facing);
-            EntityVillager villager = new EntityVillager(world);
-            villager.setPosition(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D);
-            villager.setCustomNameTag(DEALER_NAME);
-            villager.setAlwaysRenderNameTag(true);
-            world.spawnEntity(villager);
+            EntityCyberwareDealer dealer = new EntityCyberwareDealer(world);
+            dealer.setPosition(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D);
+            world.spawnEntity(dealer);
             if (!player.capabilities.isCreativeMode) {
                 player.getHeldItem(hand).shrink(1);
             }
