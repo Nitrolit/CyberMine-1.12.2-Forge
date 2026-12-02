@@ -6,6 +6,6 @@ public final class TimeDilationClientState {
     private TimeDilationClientState() { }
 
     public static void update(boolean active, int denominator) {
-        TimeDilationState.set(active, denominator);
+        TimeDilationState.setSynced(active, denominator);
     }
 }

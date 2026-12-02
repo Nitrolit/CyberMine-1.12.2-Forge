@@ -13,7 +13,6 @@ public class ClientEvents {
     @SubscribeEvent public void onKeyInput(InputEvent.KeyInputEvent event) {
         if (ClientProxy.OPEN_MENU.isPressed()) Minecraft.getMinecraft().displayGuiScreen(new ImplantScreen());
         if (ClientProxy.TOGGLE_TIME_DILATION.isPressed()) CyberwareNetwork.toggleTimeDilation();
-        if (ClientProxy.CYCLE_TIME_DILATION_RATE.isPressed()) CyberwareNetwork.cycleTimeDilationRate();
     }
 
     @SubscribeEvent public void onRenderOverlay(RenderGameOverlayEvent.Post event) {

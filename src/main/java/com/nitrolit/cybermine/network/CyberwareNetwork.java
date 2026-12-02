@@ -37,7 +37,6 @@ public final class CyberwareNetwork {
     public static void equip(int slot, Item item) { CHANNEL.sendToServer(new ActionMessage((byte) 1, slot, item.getRegistryName().toString())); }
     public static void remove(int slot) { CHANNEL.sendToServer(new ActionMessage((byte) 2, slot, "")); }
     public static void toggleTimeDilation() { CHANNEL.sendToServer(new ActionMessage((byte) 3, -1, "")); }
-    public static void cycleTimeDilationRate() { CHANNEL.sendToServer(new ActionMessage((byte) 4, -1, "")); }
 
     private static NBTTagCompound getEquipment(EntityPlayerMP player) {
         NBTTagCompound persisted = player.getEntityData().getCompoundTag("PlayerPersisted");
@@ -52,7 +51,7 @@ public final class CyberwareNetwork {
         CHANNEL.sendTo(new TimeDilationSyncMessage(TimeDilationState.isActive(), TimeDilationState.getDenominator()), player);
     }
 
-    private static void broadcastTimeDilation() {
+    public static void broadcastTimeDilation() {
         CHANNEL.sendToAll(new TimeDilationSyncMessage(TimeDilationState.isActive(), TimeDilationState.getDenominator()));
     }
 
@@ -76,19 +75,18 @@ public final class CyberwareNetwork {
         private void handle(EntityPlayerMP player, ActionMessage message) {
             if (message.action == 0) { sendSync(player); return; }
             if (message.action == 3) {
-                if (!TimeDilationState.isActive() && !hasSandevistan(player)) {
+                if (TimeDilationState.isActive()) {
+                    TimeDilationState.deactivate();
+                    broadcastTimeDilation();
+                    return;
+                }
+                int[] settings = getSandevistanSettings(player);
+                if (settings == null) {
                     player.sendMessage(new TextComponentString("Для замедления времени установите сандевистан в слот операционной системы."));
                     return;
                 }
-                TimeDilationState.set(!TimeDilationState.isActive(), TimeDilationState.getDenominator());
+                TimeDilationState.activate(settings[0], settings[1]);
                 broadcastTimeDilation();
-                return;
-            }
-            if (message.action == 4) {
-                if (TimeDilationState.isActive()) {
-                    TimeDilationState.cycleRate();
-                    broadcastTimeDilation();
-                }
                 return;
             }
             if (message.slot < 0 || message.slot >= SLOT_KEYS.length) return;
@@ -130,12 +128,15 @@ public final class CyberwareNetwork {
             }
         }
 
-        private boolean hasSandevistan(EntityPlayerMP player) {
+        /** Returns {rate denominator, duration seconds}, or null if no Sandevistan is installed. */
+        private int[] getSandevistanSettings(EntityPlayerMP player) {
             String installed = getEquipment(player).getString(SLOT_KEYS[1]);
-            if (installed.isEmpty()) return false;
+            if (installed.isEmpty()) return null;
             Item item = Item.REGISTRY.getObject(new ResourceLocation(installed));
-            return item == ModItems.SANDEVISTAN_APOGEE || item == ModItems.ZETATECH_SANDEVISTAN
-                    || item == ModItems.MILITECH_SONG;
+            if (item == ModItems.SANDEVISTAN_APOGEE) return new int[] {2, 12};
+            if (item == ModItems.ZETATECH_SANDEVISTAN) return new int[] {8, 7};
+            if (item == ModItems.MILITECH_SONG) return new int[] {7, 5};
+            return null;
         }
     }
 
