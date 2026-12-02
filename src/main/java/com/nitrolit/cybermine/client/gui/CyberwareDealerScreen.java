@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
+import java.io.IOException;
+
 public class CyberwareDealerScreen extends GuiScreen {
     private static final Item[][] ITEMS = {
             {ModItems.KEREZNIKOV},
@@ -58,7 +60,7 @@ public class CyberwareDealerScreen extends GuiScreen {
     }
 
     @Override
-    protected void mouseClicked(int mouseX, int mouseY, int button) {
+    protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
         if (button == 0) {
             int left = (width - 360) / 2, top = (height - 280) / 2;
             if (mouseY >= top + 30 && mouseY < top + 50) {
@@ -87,7 +89,7 @@ public class CyberwareDealerScreen extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, button);
     }
 
-    @Override protected void keyTyped(char typedChar, int keyCode) throws java.io.IOException {
+    @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) { mc.displayGuiScreen(null); return; }
         super.keyTyped(typedChar, keyCode);
     }
