@@ -4,7 +4,9 @@
   "package": "com.nitrolit.cybermine.mixin",
   "compatibilityLevel": "JAVA_8",
   "refmap": "cybermine.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "WorldTimeDilationMixin"
+  ],
   "client": [],
   "server": []
 }
