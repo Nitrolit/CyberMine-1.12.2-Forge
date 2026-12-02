@@ -1,141 +1,191 @@
 package com.nitrolit.cybermine.client.gui;
 
-import com.nitrolit.cybermine.item.ModItems;
+import com.nitrolit.cybermine.client.CyberwareClientState;
+import com.nitrolit.cybermine.network.CyberwareNetwork;
+import net.minecraft.client.gui.GuiInventory;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 
 import java.io.IOException;
 
 public class ImplantScreen extends GuiScreen {
     private static final String[] SECTIONS = {"Статистика", "Импланты", "Способности"};
-    private static final String[] CATEGORY_TABS = {"Нервная", "ОС", "Руки", "Лицо"};
-    private static final String[] CATEGORY_TITLES = {
-            "НЕРВНАЯ СИСТЕМА", "ОПЕРАЦИОННАЯ СИСТЕМА", "РУКИ", "ЛИЦО"
-    };
-    private static final Item[][] CYBERWARE = {
-            {ModItems.KEREZNIKOV},
-            {ModItems.SANDEVISTAN_APOGEE, ModItems.ZETATECH_SANDEVISTAN, ModItems.MILITECH_SONG},
-            {ModItems.GORILLA_ARMS, ModItems.PROJECTILE_LAUNCH_SYSTEM, ModItems.MONOWIRE,
-                    ModItems.MANTIS_BLADES_MAXTAC},
-            {ModItems.KIROSHI_FATALIST, ModItems.KIROSHI_SEER, ModItems.KIROSHI_ORACLE}
-    };
-
+    private static final int YELLOW = 0xFFFFC928;
+    private static final int MUTED = 0xFF9BA8B7;
     private int selectedSection;
-    private int selectedCategory;
+    private long sectionChangedAt;
+
+    @Override
+    public void initGui() {
+        sectionChangedAt = System.currentTimeMillis();
+        CyberwareNetwork.requestSync();
+    }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
 
-        int panelWidth = Math.min(560, this.width - 24);
-        int panelHeight = Math.min(340, this.height - 24);
+        int panelWidth = Math.min(760, this.width - 24);
+        int panelHeight = Math.min(410, this.height - 24);
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
-        int sidebarWidth = 142;
-
-        drawRect(left, top, left + panelWidth, top + panelHeight, 0xEE10141D);
-        drawRect(left, top, left + panelWidth, top + 32, 0xFF171F2B);
-        drawRect(left + 1, top + 32, left + panelWidth - 1, top + 33, 0xFF20D6C7);
-        drawString(this.fontRenderer, "CYBERMINE  /  ПЕРСОНАЖ", left + 14, top + 12, 0xFFFFFFFF);
-        drawString(this.fontRenderer, "M — меню  /  ESC — закрыть", left + panelWidth - 155, top + 12, 0xFF99A8B8);
-
-        drawRect(left + 1, top + 34, left + sidebarWidth, top + panelHeight - 1, 0xDD121923);
-        drawString(this.fontRenderer, "РАЗДЕЛЫ", left + 14, top + 48, 0xFF20D6C7);
-        for (int i = 0; i < SECTIONS.length; i++) {
-            int buttonTop = top + 65 + i * 32;
-            boolean selected = i == selectedSection;
-            drawRect(left + 8, buttonTop, left + sidebarWidth - 8, buttonTop + 26,
-                    selected ? 0xFF243442 : 0xAA1A222D);
-            if (selected) {
-                drawRect(left + 8, buttonTop, left + 11, buttonTop + 26, 0xFF20D6C7);
-            }
-            drawString(this.fontRenderer, SECTIONS[i], left + 20, buttonTop + 9,
-                    selected ? 0xFFFFFFFF : 0xFFB4C0CC);
-        }
-
+        int sidebarWidth = 154;
         int contentLeft = left + sidebarWidth + 18;
-        int contentRight = left + panelWidth - 14;
-        drawString(this.fontRenderer, SECTIONS[selectedSection].toUpperCase(), contentLeft, top + 48, 0xFF20D6C7);
-        drawRect(contentLeft, top + 66, contentRight, top + 67, 0x553B5365);
+        int contentRight = left + panelWidth - 16;
+        int contentWidth = contentRight - contentLeft;
 
-        if (selectedSection == 1) {
-            drawCyberware(mouseX, mouseY, contentLeft, contentRight, top);
-        } else {
-            drawString(this.fontRenderer, "Раздел пока пуст", contentLeft, top + 84, 0xFF9BA9B8);
+        drawRect(left, top, left + panelWidth, top + panelHeight, 0xF00B1018);
+        drawRect(left, top, left + panelWidth, top + 39, 0xFF111A25);
+        drawRect(left + 1, top + 38, left + panelWidth - 1, top + 40, 0xFFFFC928);
+        drawString(fontRenderer, "CYBERMINE  /  ПЕРСОНАЖ", left + 16, top + 14, 0xFFFFFFFF);
+        drawString(fontRenderer, "M — меню   /   ESC — закрыть", left + panelWidth - 178, top + 14, MUTED);
+
+        drawRect(left + 1, top + 41, left + sidebarWidth, top + panelHeight - 1, 0xDD101720);
+        drawString(fontRenderer, "РАЗДЕЛЫ", left + 16, top + 57, YELLOW);
+        for (int i = 0; i < SECTIONS.length; i++) {
+            int itemTop = top + 78 + i * 38;
+            boolean active = i == selectedSection;
+            drawRect(left + 9, itemTop, left + sidebarWidth - 9, itemTop + 30,
+                    active ? 0xFF302817 : 0xAA18212C);
+            if (active) {
+                drawRect(left + 9, itemTop, left + 12, itemTop + 30, YELLOW);
+                drawRect(left + 12, itemTop + 29, left + sidebarWidth - 9, itemTop + 30, 0xFFFFA900);
+            }
+            drawString(fontRenderer, SECTIONS[i], left + 22, itemTop + 11, active ? 0xFFFFFFFF : MUTED);
         }
+
+        // The selected page eases forward with a short slide and scale-in transition.
+        float progress = Math.min(1.0F, (System.currentTimeMillis() - sectionChangedAt) / 180.0F);
+        float eased = 1.0F - (1.0F - progress) * (1.0F - progress);
+        float scale = 0.965F + 0.035F * eased;
+        int slide = Math.round((1.0F - eased) * 18.0F);
+        net.minecraft.client.renderer.GlStateManager.pushMatrix();
+        net.minecraft.client.renderer.GlStateManager.translate(contentLeft + contentWidth / 2.0F,
+                top + panelHeight / 2.0F, 0.0F);
+        net.minecraft.client.renderer.GlStateManager.scale(scale, scale, 1.0F);
+        net.minecraft.client.renderer.GlStateManager.translate(-(contentLeft + contentWidth / 2.0F) + slide,
+                -(top + panelHeight / 2.0F), 0.0F);
+
+        drawString(fontRenderer, SECTIONS[selectedSection].toUpperCase(), contentLeft, top + 57, YELLOW);
+        drawRect(contentLeft, top + 75, contentRight, top + 76, 0x88FFC928);
+        if (selectedSection == 0) {
+            drawStatistics(contentLeft, contentRight, top);
+        } else if (selectedSection == 1) {
+            drawImplants(contentLeft, contentRight, top, mouseX, mouseY);
+        } else {
+            drawAbilities(contentLeft, contentRight, top);
+        }
+        net.minecraft.client.renderer.GlStateManager.popMatrix();
 
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
-    private void drawCyberware(int mouseX, int mouseY, int contentLeft, int contentRight, int top) {
-        drawString(this.fontRenderer, "ЭКИПИРОВКА КИБЕРИМПЛАНТОВ", contentLeft, top + 74, 0xFFE5EAF0);
+    private void drawStatistics(int left, int right, int top) {
+        if (mc.player == null) return;
+        int y = top + 94;
+        drawString(fontRenderer, "ПЕРСОНАЛЬНЫЕ ДАННЫЕ", left + 12, y, 0xFFE7EAF0);
+        y += 24;
+        drawStatRow(left, y, "Имя", mc.player.getName()); y += 22;
+        drawStatRow(left, y, "Пол", "Не указано"); y += 22;
+        drawStatRow(left, y, "Здоровье", String.format(java.util.Locale.ROOT, "%.1f / %.1f", mc.player.getHealth(), mc.player.getMaxHealth())); y += 22;
+        drawStatRow(left, y, "Броня", Integer.toString(mc.player.getTotalArmorValue())); y += 22;
+        drawStatRow(left, y, "Голод", mc.player.getFoodStats().getFoodLevel() + " / 20"); y += 22;
+        drawStatRow(left, y, "Уровень опыта", Integer.toString(mc.player.experienceLevel)); y += 22;
+        drawStatRow(left, y, "Координаты", String.format(java.util.Locale.ROOT, "%.0f, %.0f, %.0f", mc.player.posX, mc.player.posY, mc.player.posZ));
 
-        int tabsTop = top + 94;
-        int contentWidth = contentRight - contentLeft;
-        int tabGap = 3;
-        int tabWidth = (contentWidth - tabGap * (CATEGORY_TABS.length - 1)) / CATEGORY_TABS.length;
-        for (int i = 0; i < CATEGORY_TABS.length; i++) {
-            int tabLeft = contentLeft + i * (tabWidth + tabGap);
-            boolean selected = i == selectedCategory;
-            drawRect(tabLeft, tabsTop, tabLeft + tabWidth, tabsTop + 22,
-                    selected ? 0xFF243442 : 0xAA1A222D);
-            if (selected) {
-                drawRect(tabLeft, tabsTop + 20, tabLeft + tabWidth, tabsTop + 22, 0xFF20D6C7);
-            }
-            int labelWidth = this.fontRenderer.getStringWidth(CATEGORY_TABS[i]);
-            drawString(this.fontRenderer, CATEGORY_TABS[i], tabLeft + (tabWidth - labelWidth) / 2,
-                    tabsTop + 7, selected ? 0xFFFFFFFF : 0xFFB4C0CC);
+        int cardLeft = left + 300;
+        int cardRight = right - 12;
+        drawPanelCard(cardLeft, top + 94, cardRight, top + 220);
+        drawString(fontRenderer, "СОСТОЯНИЕ", cardLeft + 14, top + 108, YELLOW);
+        drawString(fontRenderer, "Персонаж активен", cardLeft + 14, top + 132, 0xFFE7EAF0);
+        drawString(fontRenderer, "Импланты влияют на развитие", cardLeft + 14, top + 153, MUTED);
+        drawString(fontRenderer, "и характеристики персонажа.", cardLeft + 14, top + 167, MUTED);
+        drawString(fontRenderer, "Заданий нет — прогресс за убийства.", cardLeft + 14, top + 192, MUTED);
+    }
+
+    private void drawStatRow(int left, int y, String label, String value) {
+        drawString(fontRenderer, label, left + 14, y, MUTED);
+        drawString(fontRenderer, value, left + 148, y, 0xFFE7EAF0);
+        drawRect(left + 12, y + 15, left + 276, y + 16, 0x44374654);
+    }
+
+    private void drawImplants(int left, int right, int top, int mouseX, int mouseY) {
+        drawString(fontRenderer, "УСТАНОВЛЕННЫЕ ИМПЛАНТЫ", left + 12, top + 91, 0xFFE7EAF0);
+        drawString(fontRenderer, "Пустые квадраты — свободные слоты", left + 12, top + 108, MUTED);
+
+        int centerX = (left + right) / 2;
+        int centerY = top + 237;
+        if (mc.player != null) {
+            GuiInventory.drawEntityOnScreen(centerX, centerY + 47, 42,
+                    centerX - mouseX, centerY - mouseY, mc.player);
         }
 
-        drawString(this.fontRenderer, CATEGORY_TITLES[selectedCategory], contentLeft, top + 124, 0xFF20D6C7);
-        Item[] items = CYBERWARE[selectedCategory];
-        int listTop = top + 141;
-        for (int i = 0; i < items.length; i++) {
-            int rowTop = listTop + i * 39;
-            drawRect(contentLeft, rowTop, contentRight, rowTop + 34, 0xFF1A222D);
-            ItemStack stack = new ItemStack(items[i]);
-            this.mc.getRenderItem().renderItemAndEffectIntoGUI(stack, contentLeft + 7, rowTop + 8);
-            drawString(this.fontRenderer, stack.getDisplayName(), contentLeft + 31, rowTop + 6, 0xFFE5EAF0);
-            drawString(this.fontRenderer, "Киберимпланты", contentLeft + 31, rowTop + 19, 0xFF8493A2);
+        // Slots correspond to the same fixed locations used by the dealer equipment system.
+        drawImplantSlot(centerX - 29, top + 122, 0, "ОС", mouseX, mouseY);
+        drawImplantSlot(centerX - 137, top + 187, 2, "РУКИ", mouseX, mouseY);
+        drawImplantSlot(centerX + 81, top + 187, 3, "ЛИЦО", mouseX, mouseY);
+        drawImplantSlot(centerX - 29, top + 306, 1, "НЕРВНАЯ", mouseX, mouseY);
+        drawString(fontRenderer, "Уровень имплантов: —", left + 12, top + 365, MUTED);
+    }
 
-            if (mouseX >= contentLeft && mouseX < contentRight && mouseY >= rowTop && mouseY < rowTop + 34) {
-                renderToolTip(stack, mouseX, mouseY);
-            }
+    private void drawImplantSlot(int x, int y, int equipmentSlot, String label, int mouseX, int mouseY) {
+        int size = 38;
+        drawRect(x, y, x + size, y + size, 0xFF101720);
+        drawRect(x, y, x + size, y + 2, YELLOW);
+        drawRect(x, y + size - 2, x + size, y + size, YELLOW);
+        drawRect(x, y, x + 2, y + size, YELLOW);
+        drawRect(x + size - 2, y, x + size, y + size, YELLOW);
+
+        String itemId = CyberwareClientState.getInstalledId(equipmentSlot);
+        Item item = itemId.isEmpty() ? null : Item.REGISTRY.getObject(new ResourceLocation(itemId));
+        if (item != null) {
+            mc.getRenderItem().renderItemAndEffectIntoGUI(new ItemStack(item), x + 11, y + 11);
+        } else {
+            drawString(fontRenderer, "+", x + 14, y + 11, YELLOW);
         }
+        drawString(fontRenderer, label, x - Math.max(0, (fontRenderer.getStringWidth(label) - size) / 2), y + size + 3, MUTED);
+        if (mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size && item != null) {
+            renderToolTip(new ItemStack(item), mouseX, mouseY);
+        }
+    }
+
+    private void drawAbilities(int left, int right, int top) {
+        drawString(fontRenderer, "РАЗВИТИЕ СПОСОБНОСТЕЙ", left + 12, top + 94, 0xFFE7EAF0);
+        drawPanelCard(left + 12, top + 117, right - 12, top + 190);
+        drawString(fontRenderer, "Уровень способностей", left + 26, top + 132, MUTED);
+        drawString(fontRenderer, "0", left + 26, top + 153, YELLOW);
+        drawString(fontRenderer, "Опыт и уровень будут расти за убийства враждебных мобов.",
+                left + 12, top + 211, 0xFFE7EAF0);
+        drawString(fontRenderer, "Импланты смогут давать способности и улучшать физические характеристики.",
+                left + 12, top + 231, MUTED);
+        drawString(fontRenderer, "Уровень имплантов будет повышать процент опыта за убийства.",
+                left + 12, top + 251, MUTED);
+        drawString(fontRenderer, "Заданий и квестов не предусмотрено.", left + 12, top + 278, MUTED);
+    }
+
+    private void drawPanelCard(int left, int top, int right, int bottom) {
+        drawRect(left, top, right, bottom, 0xAA17212C);
+        drawRect(left, top, right, top + 1, 0x88FFC928);
+        drawRect(left, bottom - 1, right, bottom, 0x55374654);
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         if (mouseButton == 0) {
-            int panelWidth = Math.min(560, this.width - 24);
-            int panelHeight = Math.min(340, this.height - 24);
+            int panelWidth = Math.min(760, this.width - 24);
+            int panelHeight = Math.min(410, this.height - 24);
             int left = (this.width - panelWidth) / 2;
             int top = (this.height - panelHeight) / 2;
-            int sidebarWidth = 142;
-
+            int sidebarWidth = 154;
             for (int i = 0; i < SECTIONS.length; i++) {
-                int buttonTop = top + 65 + i * 32;
-                if (mouseX >= left + 8 && mouseX < left + sidebarWidth - 8
-                        && mouseY >= buttonTop && mouseY < buttonTop + 26) {
+                int itemTop = top + 78 + i * 38;
+                if (mouseX >= left + 9 && mouseX < left + sidebarWidth - 9
+                        && mouseY >= itemTop && mouseY < itemTop + 30 && selectedSection != i) {
                     selectedSection = i;
+                    sectionChangedAt = System.currentTimeMillis();
                     break;
-                }
-            }
-
-            if (selectedSection == 1) {
-                int contentLeft = left + sidebarWidth + 18;
-                int contentWidth = left + panelWidth - 14 - contentLeft;
-                int tabTop = top + 94;
-                int tabGap = 3;
-                int tabWidth = (contentWidth - tabGap * (CATEGORY_TABS.length - 1)) / CATEGORY_TABS.length;
-                for (int i = 0; i < CATEGORY_TABS.length; i++) {
-                    int tabLeft = contentLeft + i * (tabWidth + tabGap);
-                    if (mouseX >= tabLeft && mouseX < tabLeft + tabWidth
-                            && mouseY >= tabTop && mouseY < tabTop + 22) {
-                        selectedCategory = i;
-                        break;
-                    }
                 }
             }
         }
