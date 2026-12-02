@@ -5,7 +5,7 @@ buildscript {
     }
     dependencies {
         // Forge 1.12.2 build 2864 uses the userdev3 format, supported by ForgeGradle 3.
-        classpath 'net.minecraftforge.gradle:ForgeGradle:3.+' 
+        classpath 'net.minecraftforge.gradle:ForgeGradle:3.+'
     }
 }
 
@@ -36,8 +36,18 @@ minecraft {
     }
 }
 
+repositories {
+    maven { url = 'https://maven.cleanroommc.com' }
+}
+
+def mixinBooter = 'zone.rong:mixinbooter:12.5'
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864'
+
+    // MixinBooter is an external runtime dependency; it is not shaded into CyberMine.
+    compile(mixinBooter) { transitive = false }
+    annotationProcessor(mixinBooter)
 }
 
 processResources {
@@ -62,7 +72,8 @@ jar {
             'Implementation-Title': project.name,
             'Implementation-Version': project.version,
             'Implementation-Vendor': 'Nitrolit',
-            'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+            'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+            'MixinConfigs': 'cybermine.mixins.json'
         ])
     }
 }
