@@ -2,8 +2,8 @@ package com.nitrolit.cybermine.client.gui;
 
 import com.nitrolit.cybermine.client.CyberwareClientState;
 import com.nitrolit.cybermine.network.CyberwareNetwork;
-import net.minecraft.client.gui.GuiInventory;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
