@@ -56,7 +56,6 @@ public class ImplantScreen extends GuiScreen {
             drawString(fontRenderer, SECTIONS[i], left + 22, itemTop + 11, active ? 0xFFFFFFFF : MUTED);
         }
 
-        // The selected page eases forward with a short slide and scale-in transition.
         float progress = Math.min(1.0F, (System.currentTimeMillis() - sectionChangedAt) / 180.0F);
         float eased = 1.0F - (1.0F - progress) * (1.0F - progress);
         float scale = 0.965F + 0.035F * eased;
@@ -97,12 +96,14 @@ public class ImplantScreen extends GuiScreen {
 
         int cardLeft = left + 300;
         int cardRight = right - 12;
-        drawPanelCard(cardLeft, top + 94, cardRight, top + 220);
+        drawPanelCard(cardLeft, top + 94, cardRight, top + 242);
         drawString(fontRenderer, "СОСТОЯНИЕ", cardLeft + 14, top + 108, YELLOW);
         drawString(fontRenderer, "Персонаж активен", cardLeft + 14, top + 132, 0xFFE7EAF0);
         drawString(fontRenderer, "Импланты влияют на развитие", cardLeft + 14, top + 153, MUTED);
         drawString(fontRenderer, "и характеристики персонажа.", cardLeft + 14, top + 167, MUTED);
         drawString(fontRenderer, "Заданий нет — прогресс за убийства.", cardLeft + 14, top + 192, MUTED);
+        drawString(fontRenderer, "Скрипты: " + CyberwareClientState.getScripts() + " / 7", cardLeft + 14, top + 215, 0xFFE7EAF0);
+        drawString(fontRenderer, "Восстановление: 1 за 10 сек.", cardLeft + 14, top + 229, MUTED);
     }
 
     private void drawStatRow(int left, int y, String label, String value) {
@@ -122,7 +123,6 @@ public class ImplantScreen extends GuiScreen {
                     centerX - mouseX, centerY - mouseY, mc.player);
         }
 
-        // Slots correspond to the same fixed locations used by the dealer equipment system.
         drawImplantSlot(centerX - 29, top + 122, 0, "ОС", mouseX, mouseY);
         drawImplantSlot(centerX - 137, top + 187, 2, "РУКИ", mouseX, mouseY);
         drawImplantSlot(centerX + 81, top + 187, 3, "ЛИЦО", mouseX, mouseY);
