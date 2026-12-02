@@ -24,6 +24,8 @@ public final class CyberwareNetwork {
     public static final String[] SLOT_KEYS = {"nervous_system", "operating_system", "arms", "face"};
     public static final String[] SLOT_LABELS = {"Нервная система", "Операционная система", "Руки", "Лицо"};
     public static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel("cybermine");
+    private static final String SCRIPTS_KEY = "CyberMineScripts";
+    private static final String SCRIPT_REGEN_KEY = "CyberMineScriptRegenTicks";
 
     private CyberwareNetwork() { }
 
@@ -43,16 +45,57 @@ public final class CyberwareNetwork {
         return persisted.getCompoundTag("CyberMineEquipment");
     }
 
+    private static NBTTagCompound getPersisted(EntityPlayerMP player) {
+        NBTTagCompound root = player.getEntityData();
+        NBTTagCompound persisted = root.getCompoundTag("PlayerPersisted");
+        root.setTag("PlayerPersisted", persisted);
+        return persisted;
+    }
+
+    public static int getScripts(EntityPlayerMP player) {
+        NBTTagCompound persisted = getPersisted(player);
+        if (!persisted.hasKey(SCRIPTS_KEY)) persisted.setInteger(SCRIPTS_KEY, 7);
+        return persisted.getInteger(SCRIPTS_KEY);
+    }
+
+    private static void setScripts(EntityPlayerMP player, int scripts) {
+        getPersisted(player).setInteger(SCRIPTS_KEY, Math.max(0, Math.min(7, scripts)));
+    }
+
+    /** Called once per server player tick; scripts regenerate at one per ten seconds, capped at seven. */
+    public static boolean tickScriptRegeneration(EntityPlayerMP player) {
+        NBTTagCompound persisted = getPersisted(player);
+        int scripts = getScripts(player);
+        if (scripts >= 7) {
+            persisted.setInteger(SCRIPT_REGEN_KEY, 0);
+            return false;
+        }
+        int ticks = persisted.getInteger(SCRIPT_REGEN_KEY) + 1;
+        if (ticks >= 200) {
+            persisted.setInteger(SCRIPT_REGEN_KEY, 0);
+            setScripts(player, scripts + 1);
+            return true;
+        }
+        persisted.setInteger(SCRIPT_REGEN_KEY, ticks);
+        return false;
+    }
+
     private static void sendSync(EntityPlayerMP player) {
         NBTTagCompound equipment = getEquipment(player);
         String[] installed = new String[SLOT_KEYS.length];
         for (int i = 0; i < installed.length; i++) installed[i] = equipment.getString(SLOT_KEYS[i]);
-        CHANNEL.sendTo(new SyncMessage(installed), player);
-        CHANNEL.sendTo(new TimeDilationSyncMessage(TimeDilationState.isActive(), TimeDilationState.getDenominator()), player);
+        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player)), player);
+        sendTimeDilationSync(player);
+    }
+
+    private static void sendTimeDilationSync(EntityPlayerMP player) {
+        CHANNEL.sendTo(new TimeDilationSyncMessage(TimeDilationState.isActive(),
+                TimeDilationState.getDenominator(), TimeDilationState.getBankedSeconds()), player);
     }
 
     public static void broadcastTimeDilation() {
-        CHANNEL.sendToAll(new TimeDilationSyncMessage(TimeDilationState.isActive(), TimeDilationState.getDenominator()));
+        CHANNEL.sendToAll(new TimeDilationSyncMessage(TimeDilationState.isActive(),
+                TimeDilationState.getDenominator(), TimeDilationState.getBankedSeconds()));
     }
 
     public static class ActionMessage implements IMessage {
@@ -76,8 +119,13 @@ public final class CyberwareNetwork {
             if (message.action == 0) { sendSync(player); return; }
             if (message.action == 3) {
                 if (TimeDilationState.isActive()) {
-                    TimeDilationState.deactivate();
+                    if (!TimeDilationState.isOwnedBy(player.getUniqueID())) {
+                        player.sendMessage(new TextComponentString("Замедление времени уже активно у другого игрока."));
+                        return;
+                    }
+                    TimeDilationState.deactivateEarly();
                     broadcastTimeDilation();
+                    sendSync(player);
                     return;
                 }
                 int[] settings = getSandevistanSettings(player);
@@ -85,13 +133,20 @@ public final class CyberwareNetwork {
                     player.sendMessage(new TextComponentString("Для замедления времени установите сандевистан в слот операционной системы."));
                     return;
                 }
-                TimeDilationState.activate(settings[0], settings[1]);
+                int scripts = getScripts(player);
+                if (scripts < 4) {
+                    player.sendMessage(new TextComponentString("Недостаточно скриптов: для активации нужно 4."));
+                    return;
+                }
+                setScripts(player, scripts - 4);
+                TimeDilationState.activate(settings[0], settings[1], player.getUniqueID());
                 broadcastTimeDilation();
+                sendSync(player);
                 return;
             }
             if (message.slot < 0 || message.slot >= SLOT_KEYS.length) return;
             NBTTagCompound equipment = getEquipment(player);
-            NBTTagCompound persisted = player.getEntityData().getCompoundTag("PlayerPersisted");
+            NBTTagCompound persisted = getPersisted(player);
 
             if (message.action == 1) {
                 Item item = Item.REGISTRY.getObject(new ResourceLocation(message.itemId));
@@ -142,15 +197,23 @@ public final class CyberwareNetwork {
 
     public static class SyncMessage implements IMessage {
         private String[] installed = new String[SLOT_KEYS.length];
+        private int scripts = 7;
         public SyncMessage() { }
-        public SyncMessage(String[] values) { installed = values; }
-        @Override public void toBytes(ByteBuf buf) { for (String value : installed) ByteBufUtils.writeUTF8String(buf, value == null ? "" : value); }
-        @Override public void fromBytes(ByteBuf buf) { for (int i = 0; i < installed.length; i++) installed[i] = ByteBufUtils.readUTF8String(buf); }
+        public SyncMessage(String[] values, int scripts) { installed = values; this.scripts = scripts; }
+        @Override public void toBytes(ByteBuf buf) {
+            for (String value : installed) ByteBufUtils.writeUTF8String(buf, value == null ? "" : value);
+            buf.writeInt(scripts);
+        }
+        @Override public void fromBytes(ByteBuf buf) {
+            for (int i = 0; i < installed.length; i++) installed[i] = ByteBufUtils.readUTF8String(buf);
+            scripts = buf.readInt();
+        }
     }
 
     public static class SyncHandler implements IMessageHandler<SyncMessage, IMessage> {
         @Override public IMessage onMessage(final SyncMessage message, MessageContext context) {
-            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() -> CyberwareClientState.setInstalled(message.installed));
+            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() ->
+                    CyberwareClientState.setInstalled(message.installed, message.scripts));
             return null;
         }
     }
@@ -158,15 +221,19 @@ public final class CyberwareNetwork {
     public static class TimeDilationSyncMessage implements IMessage {
         private boolean active;
         private int denominator;
+        private int bankedSeconds;
         public TimeDilationSyncMessage() { }
-        public TimeDilationSyncMessage(boolean active, int denominator) { this.active = active; this.denominator = denominator; }
-        @Override public void toBytes(ByteBuf buf) { buf.writeBoolean(active); buf.writeInt(denominator); }
-        @Override public void fromBytes(ByteBuf buf) { active = buf.readBoolean(); denominator = buf.readInt(); }
+        public TimeDilationSyncMessage(boolean active, int denominator, int bankedSeconds) {
+            this.active = active; this.denominator = denominator; this.bankedSeconds = bankedSeconds;
+        }
+        @Override public void toBytes(ByteBuf buf) { buf.writeBoolean(active); buf.writeInt(denominator); buf.writeInt(bankedSeconds); }
+        @Override public void fromBytes(ByteBuf buf) { active = buf.readBoolean(); denominator = buf.readInt(); bankedSeconds = buf.readInt(); }
     }
 
     public static class TimeDilationSyncHandler implements IMessageHandler<TimeDilationSyncMessage, IMessage> {
         @Override public IMessage onMessage(final TimeDilationSyncMessage message, MessageContext context) {
-            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() -> TimeDilationClientState.update(message.active, message.denominator));
+            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() ->
+                    TimeDilationClientState.update(message.active, message.denominator, message.bankedSeconds));
             return null;
         }
     }
