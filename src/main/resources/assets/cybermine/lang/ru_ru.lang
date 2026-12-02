@@ -1,17 +1,22 @@
-item.cybermine.cyberware_dealer_egg.name=Яйцо торговца киберимплантами
+# Яйцо спавна
+item.cybermine.cyberware_dealer_egg.name=Яйцо RiperDoc
+
+# Импланты
 item.cybermine.kereznikov.name=Керезников
-item.cybermine.sandevistan_apogee.name=Сандевистан «Апогей»
+item.cybermine.sandevistan_apogee.name=Апогей Сандевистан
 item.cybermine.zetatech_sandevistan.name=Зетатех Сандевистан
-item.cybermine.militech_song.name=Милитех «Песнь»
-item.cybermine.kiroshi_fatalist.name=Кироси «Фаталист»
-item.cybermine.kiroshi_seer.name=Кироси «Провидец»
-item.cybermine.kiroshi_oracle.name=Кироси «Оракул»
+item.cybermine.militech_song.name=Милитек Песнь
+item.cybermine.kiroshi_fatalist.name=Кироси Фаталист
+item.cybermine.kiroshi_seer.name=Кироси Провидец
+item.cybermine.kiroshi_oracle.name=Кироси Оракул
 item.cybermine.electric_gorilla_arms.name=Электрические руки гориллы
 item.cybermine.projectile_launch_system.name=Система запуска снарядов
 item.cybermine.monowire.name=Моноструна
-item.cybermine.mantis_blades_maxtac.name=Клинки богомола («Макс-так»)
-tooltip.cybermine.operating_system=Киберимпланты (Операционная система)
-tooltip.cybermine.face=Киберимпланты (лицо)
-tooltip.cybermine.arms=Киберимпланты (руки)
-tooltip.cybermine.nervous_system=Киберимпланты (нервная система)
-tooltip.cybermine.cyberware=Киберимпланты
+item.cybermine.mantis_blades_maxtac.name=Клинки богомола МаксТэк
+
+# Подсказки
+tooltip.cybermine.operating_system=Операционная система
+tooltip.cybermine.face=Лицо
+tooltip.cybermine.arms=Руки
+tooltip.cybermine.nervous_system=Нервная система
+tooltip.cybermine.cyberware=Киберимплант
