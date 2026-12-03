@@ -50,8 +50,6 @@ public class CyberwareDealerScreen extends GuiScreen {
         int canvasH = canvasHeight();
         int canvasX = canvasLeft();
         int canvasY = canvasTop();
-
-        // Preserve the artwork's aspect ratio and center it within the menu.
         float scale = Math.min(canvasW / (float) SOURCE_WIDTH, canvasH / (float) SOURCE_HEIGHT);
         imageWidth = Math.round(SOURCE_WIDTH * scale);
         imageHeight = Math.round(SOURCE_HEIGHT * scale);
@@ -61,19 +59,15 @@ public class CyberwareDealerScreen extends GuiScreen {
         drawModalRectWithCustomSizedTexture(imageLeft, imageTop, 0, 0,
                 imageWidth, imageHeight, SOURCE_WIDTH, SOURCE_HEIGHT);
 
-        // HUD strip and two requested modes.
         drawRect(imageLeft, imageTop, imageLeft + imageWidth, imageTop + Math.max(34, imageHeight / 12), 0xD908111D);
         drawString(fontRenderer, "RIPPERDOC  /  КИБЕРИМПЛАНТЫ", imageLeft + 14, imageTop + 10, 0xFFFFFFFF);
-        int tabY = imageTop + 7;
         int tabWidth = Math.max(104, Math.round(imageWidth * 0.14F));
         int installX = imageLeft + imageWidth - tabWidth * 2 - 18;
-        drawTab(installX, tabY, tabWidth, "Установка", !removing);
-        drawTab(installX + tabWidth + 4, tabY, tabWidth, "Снятие", removing);
-
+        drawTab(installX, imageTop + 7, tabWidth, "Установка", !removing);
+        drawTab(installX + tabWidth + 4, imageTop + 7, tabWidth, "Снятие", removing);
         drawCategoryPicker(mouseX, mouseY);
         drawEquipmentSlots(mouseX, mouseY);
         if (!removing) drawInstallChoices(mouseX, mouseY);
-
         drawString(fontRenderer, "ПКМ по риппердоку — открыть   |   ESC — закрыть",
                 imageLeft + 12, imageTop + imageHeight - 14, 0xFFE0E7EF);
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -86,11 +80,18 @@ public class CyberwareDealerScreen extends GuiScreen {
         drawCenteredString(fontRenderer, title, x + w / 2, y + 7, active ? 0xFFFFFFFF : 0xFF9BA8B7);
     }
 
+    private int categoryX() { return imageLeft + 14; }
+    private int categoryY() { return imageTop + Math.max(42, Math.round(imageHeight * 0.11F)); }
+    private int categoryRowWidth() { return Math.max(160, Math.round(imageWidth * 0.21F)); }
+    private int choiceX() { return imageLeft + 14; }
+    private int choiceY() { return imageTop + Math.max(170, Math.round(imageHeight * 0.34F)); }
+    private int choiceRowWidth() { return Math.max(180, Math.round(imageWidth * 0.25F)); }
+
     private void drawCategoryPicker(int mouseX, int mouseY) {
-        int x = imageLeft + 14;
-        int y = imageTop + Math.max(42, Math.round(imageHeight * 0.11F));
+        int x = categoryX();
+        int y = categoryY();
         int rowH = 25;
-        int rowW = Math.max(160, Math.round(imageWidth * 0.21F));
+        int rowW = categoryRowWidth();
         for (int i = 0; i < CATEGORIES.length; i++) {
             int rowY = y + i * (rowH + 5);
             boolean active = i == category;
@@ -114,9 +115,8 @@ public class CyberwareDealerScreen extends GuiScreen {
                     ? null : Item.REGISTRY.getObject(new ResourceLocation(installedId));
             if (item != null) {
                 ItemStack stack = new ItemStack(item);
-                int iconX = x + (cardW - 16) / 2;
-                int iconY = y + (cardH - 16) / 2;
-                mc.getRenderItem().renderItemAndEffectIntoGUI(stack, iconX, iconY);
+                mc.getRenderItem().renderItemAndEffectIntoGUI(stack,
+                        x + (cardW - 16) / 2, y + (cardH - 16) / 2);
                 if (removing) {
                     drawRect(x, y, x + cardW, y + cardH, 0x55480000);
                     if (mouseX >= x && mouseX < x + cardW && mouseY >= y && mouseY < y + cardH) {
@@ -128,9 +128,9 @@ public class CyberwareDealerScreen extends GuiScreen {
     }
 
     private void drawInstallChoices(int mouseX, int mouseY) {
-        int x = imageLeft + 14;
-        int y = imageTop + Math.max(170, Math.round(imageHeight * 0.34F));
-        int rowW = Math.max(180, Math.round(imageWidth * 0.25F));
+        int x = choiceX();
+        int y = choiceY();
+        int rowW = choiceRowWidth();
         int rowH = 34;
         Item[] items = ITEMS[category];
         for (int i = 0; i < items.length; i++) {
@@ -157,14 +157,11 @@ public class CyberwareDealerScreen extends GuiScreen {
                 else if (mouseX >= installX + tabWidth + 4 && mouseX < installX + tabWidth * 2 + 4) removing = true;
             }
 
-            int categoryX = imageLeft + 14;
-            int categoryY = imageTop + Math.max(42, Math.round(imageHeight * 0.11F));
-            int rowW = Math.max(160, Math.round(imageWidth * 0.21F));
-            int rowH = 25;
+            int categoryRowH = 25;
             for (int i = 0; i < CATEGORIES.length; i++) {
-                int rowY = categoryY + i * (rowH + 5);
-                if (mouseX >= categoryX && mouseX < categoryX + rowW
-                        && mouseY >= rowY && mouseY < rowY + rowH) category = i;
+                int rowY = categoryY() + i * (categoryRowH + 5);
+                if (mouseX >= categoryX() && mouseX < categoryX() + categoryRowWidth()
+                        && mouseY >= rowY && mouseY < rowY + categoryRowH) category = i;
             }
 
             if (removing) {
@@ -179,14 +176,13 @@ public class CyberwareDealerScreen extends GuiScreen {
                     }
                 }
             } else {
-                int x = imageLeft + 14;
-                int y = imageTop + Math.max(170, Math.round(imageHeight * 0.34F));
-                int rowW = Math.max(180, Math.round(imageWidth * 0.25F));
+                int rowW = choiceRowWidth();
                 int rowH = 34;
                 Item[] items = ITEMS[category];
                 for (int i = 0; i < items.length; i++) {
-                    int rowY = y + i * (rowH + 4);
-                    if (mouseX >= x && mouseX < x + rowW && mouseY >= rowY && mouseY < rowY + rowH) {
+                    int rowY = choiceY() + i * (rowH + 4);
+                    if (mouseX >= choiceX() && mouseX < choiceX() + rowW
+                            && mouseY >= rowY && mouseY < rowY + rowH) {
                         CyberwareNetwork.equip(category, items[i]);
                     }
                 }
