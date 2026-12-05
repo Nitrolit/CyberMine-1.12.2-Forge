@@ -1,19 +1,34 @@
 package com.nitrolit.cybermine.client;
 
-import com.nitrolit.cybermine.network.CyberwareNetwork;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 
 public final class CyberwareClientState {
     private static final String[] INSTALLED = {"", "", "", ""};
     private static volatile int scripts = 7;
+    private static volatile int physicalUpgradeLevel;
+    private static volatile int physicalUpgradeKills;
+
     private CyberwareClientState() { }
+
     public static void setInstalled(String[] values, int scriptCount) {
-        for (int i = 0; i < INSTALLED.length; i++) INSTALLED[i] = i < values.length ? values[i] : "";
-        scripts = Math.max(0, scriptCount);
+        setPlayerState(values, scriptCount, physicalUpgradeLevel, physicalUpgradeKills);
     }
+
+    public static void setPlayerState(String[] values, int scriptCount, int upgradeLevel, int upgradeKills) {
+        for (int i = 0; i < INSTALLED.length; i++) {
+            INSTALLED[i] = values != null && i < values.length && values[i] != null ? values[i] : "";
+        }
+        scripts = Math.max(0, scriptCount);
+        physicalUpgradeLevel = Math.max(0, Math.min(1, upgradeLevel));
+        physicalUpgradeKills = Math.max(0, Math.min(9, upgradeKills));
+    }
+
     public static String getInstalledId(int slot) { return INSTALLED[slot]; }
     public static int getScripts() { return scripts; }
+    public static int getPhysicalUpgradeLevel() { return physicalUpgradeLevel; }
+    public static int getPhysicalUpgradeKills() { return physicalUpgradeKills; }
+
     public static String getInstalledName(int slot) {
         String id = INSTALLED[slot];
         if (id.isEmpty()) return "Пусто";

@@ -26,6 +26,8 @@ public final class CyberwareNetwork {
     public static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel("cybermine");
     private static final String SCRIPTS_KEY = "CyberMineScripts";
     private static final String SCRIPT_REGEN_KEY = "CyberMineScriptRegenTicks";
+    private static final String PHYSICAL_LEVEL_KEY = "CyberMinePhysicalUpgradeLevel";
+    private static final String UPGRADE_KILLS_KEY = "CyberMinePhysicalUpgradeKills";
 
     private CyberwareNetwork() { }
 
@@ -41,8 +43,7 @@ public final class CyberwareNetwork {
     public static void toggleTimeDilation() { CHANNEL.sendToServer(new ActionMessage((byte) 3, -1, "")); }
 
     private static NBTTagCompound getEquipment(EntityPlayerMP player) {
-        NBTTagCompound persisted = player.getEntityData().getCompoundTag("PlayerPersisted");
-        return persisted.getCompoundTag("CyberMineEquipment");
+        return getPersisted(player).getCompoundTag("CyberMineEquipment");
     }
 
     private static NBTTagCompound getPersisted(EntityPlayerMP player) {
@@ -60,6 +61,14 @@ public final class CyberwareNetwork {
 
     private static void setScripts(EntityPlayerMP player, int scripts) {
         getPersisted(player).setInteger(SCRIPTS_KEY, Math.max(0, Math.min(7, scripts)));
+    }
+
+    public static int getPhysicalUpgradeLevel(EntityPlayerMP player) {
+        return Math.max(0, Math.min(1, getPersisted(player).getInteger(PHYSICAL_LEVEL_KEY)));
+    }
+
+    public static int getPhysicalUpgradeKills(EntityPlayerMP player) {
+        return Math.max(0, Math.min(9, getPersisted(player).getInteger(UPGRADE_KILLS_KEY)));
     }
 
     /** Called once per server player tick; scripts regenerate at one per ten seconds, capped at seven. */
@@ -80,11 +89,15 @@ public final class CyberwareNetwork {
         return false;
     }
 
-    private static void sendSync(EntityPlayerMP player) {
+    /** Sends this player's authoritative equipment, resources and upgrade progress to their client. */
+    public static void syncPlayerState(EntityPlayerMP player) {
         NBTTagCompound equipment = getEquipment(player);
         String[] installed = new String[SLOT_KEYS.length];
         for (int i = 0; i < installed.length; i++) installed[i] = equipment.getString(SLOT_KEYS[i]);
-        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player)), player);
+        NBTTagCompound persisted = getPersisted(player);
+        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player),
+                Math.max(0, Math.min(1, persisted.getInteger(PHYSICAL_LEVEL_KEY))),
+                Math.max(0, Math.min(9, persisted.getInteger(UPGRADE_KILLS_KEY)))), player);
         sendTimeDilationSync(player);
     }
 
@@ -116,7 +129,7 @@ public final class CyberwareNetwork {
         }
 
         private void handle(EntityPlayerMP player, ActionMessage message) {
-            if (message.action == 0) { sendSync(player); return; }
+            if (message.action == 0) { syncPlayerState(player); return; }
             if (message.action == 3) {
                 if (TimeDilationState.isActive()) {
                     if (!TimeDilationState.isOwnedBy(player.getUniqueID())) {
@@ -125,7 +138,7 @@ public final class CyberwareNetwork {
                     }
                     TimeDilationState.deactivateEarly();
                     broadcastTimeDilation();
-                    sendSync(player);
+                    syncPlayerState(player);
                     return;
                 }
                 int[] settings = getSandevistanSettings(player);
@@ -141,7 +154,7 @@ public final class CyberwareNetwork {
                 setScripts(player, scripts - 4);
                 TimeDilationState.activate(settings[0], settings[1], player.getUniqueID());
                 broadcastTimeDilation();
-                sendSync(player);
+                syncPlayerState(player);
                 return;
             }
             if (message.slot < 0 || message.slot >= SLOT_KEYS.length) return;
@@ -163,10 +176,11 @@ public final class CyberwareNetwork {
                         persisted.setTag("CyberMineEquipment", equipment);
                         player.getEntityData().setTag("PlayerPersisted", persisted);
                         player.inventory.markDirty();
-                        sendSync(player);
+                        syncPlayerState(player);
                         return;
                     }
                 }
+                player.sendMessage(new TextComponentString("Для установки имплант должен быть в инвентаре."));
             } else if (message.action == 2) {
                 String itemId = equipment.getString(SLOT_KEYS[message.slot]);
                 if (itemId.isEmpty()) return;
@@ -179,7 +193,7 @@ public final class CyberwareNetwork {
                 persisted.setTag("CyberMineEquipment", equipment);
                 player.getEntityData().setTag("PlayerPersisted", persisted);
                 player.inventory.markDirty();
-                sendSync(player);
+                syncPlayerState(player);
             }
         }
 
@@ -198,22 +212,35 @@ public final class CyberwareNetwork {
     public static class SyncMessage implements IMessage {
         private String[] installed = new String[SLOT_KEYS.length];
         private int scripts = 7;
+        private int physicalLevel;
+        private int upgradeKills;
         public SyncMessage() { }
-        public SyncMessage(String[] values, int scripts) { installed = values; this.scripts = scripts; }
+        public SyncMessage(String[] values, int scripts) { this(values, scripts, 0, 0); }
+        public SyncMessage(String[] values, int scripts, int physicalLevel, int upgradeKills) {
+            installed = values;
+            this.scripts = scripts;
+            this.physicalLevel = physicalLevel;
+            this.upgradeKills = upgradeKills;
+        }
         @Override public void toBytes(ByteBuf buf) {
             for (String value : installed) ByteBufUtils.writeUTF8String(buf, value == null ? "" : value);
             buf.writeInt(scripts);
+            buf.writeInt(physicalLevel);
+            buf.writeInt(upgradeKills);
         }
         @Override public void fromBytes(ByteBuf buf) {
             for (int i = 0; i < installed.length; i++) installed[i] = ByteBufUtils.readUTF8String(buf);
             scripts = buf.readInt();
+            physicalLevel = buf.readInt();
+            upgradeKills = buf.readInt();
         }
     }
 
     public static class SyncHandler implements IMessageHandler<SyncMessage, IMessage> {
         @Override public IMessage onMessage(final SyncMessage message, MessageContext context) {
             net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() ->
-                    CyberwareClientState.setInstalled(message.installed, message.scripts));
+                    CyberwareClientState.setPlayerState(message.installed, message.scripts,
+                            message.physicalLevel, message.upgradeKills));
             return null;
         }
     }

@@ -21,8 +21,7 @@ public class ImplantScreen extends GuiScreen {
     private int selectedSection;
     private long sectionChangedAt;
 
-    @Override
-    public void initGui() {
+    @Override public void initGui() {
         sectionChangedAt = System.currentTimeMillis();
         CyberwareNetwork.requestSync();
     }
@@ -30,11 +29,10 @@ public class ImplantScreen extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-
-        int panelWidth = Math.min(940, this.width - 24);
-        int panelHeight = Math.min(600, this.height - 24);
-        int left = (this.width - panelWidth) / 2;
-        int top = (this.height - panelHeight) / 2;
+        int panelWidth = Math.min(940, width - 24);
+        int panelHeight = Math.min(600, height - 24);
+        int left = (width - panelWidth) / 2;
+        int top = (height - panelHeight) / 2;
         int sidebarWidth = Math.min(176, panelWidth / 3);
         int contentLeft = left + sidebarWidth + 18;
         int contentRight = left + panelWidth - 16;
@@ -44,7 +42,6 @@ public class ImplantScreen extends GuiScreen {
         drawRect(left, top, left + sidebarWidth, top + panelHeight, 0xDD101720);
         drawRect(left + sidebarWidth - 1, top, left + sidebarWidth, top + panelHeight, 0x55374654);
         drawString(fontRenderer, "РАЗДЕЛЫ", left + 18, top + 24, YELLOW);
-
         for (int i = 0; i < SECTIONS.length; i++) {
             int itemTop = top + 48 + i * 42;
             boolean active = i == selectedSection;
@@ -68,17 +65,13 @@ public class ImplantScreen extends GuiScreen {
         net.minecraft.client.renderer.GlStateManager.scale(scale, scale, 1.0F);
         net.minecraft.client.renderer.GlStateManager.translate(-(contentLeft + contentWidth / 2.0F) + slide,
                 -(top + panelHeight / 2.0F), 0.0F);
-
         if (selectedSection == 1) {
             drawImplants(contentLeft, contentRight, top + 8, panelHeight - 16, mouseX, mouseY);
         } else {
             drawString(fontRenderer, SECTIONS[selectedSection].toUpperCase(), contentLeft, top + 24, YELLOW);
             drawRect(contentLeft, top + 44, contentRight, top + 45, 0x88FFC928);
-            if (selectedSection == 0) {
-                drawStatistics(contentLeft, contentRight, top);
-            } else {
-                drawAbilities(contentLeft, contentRight, top);
-            }
+            if (selectedSection == 0) drawStatistics(contentLeft, contentRight, top);
+            else drawAbilities(contentLeft, contentRight, top);
         }
         net.minecraft.client.renderer.GlStateManager.popMatrix();
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -100,11 +93,20 @@ public class ImplantScreen extends GuiScreen {
         int cardRight = right - 12;
         drawPanelCard(cardLeft, top + 70, cardRight, top + 250);
         drawString(fontRenderer, "СОСТОЯНИЕ", cardLeft + 14, top + 84, YELLOW);
-        drawString(fontRenderer, "Персонаж активен", cardLeft + 14, top + 110, 0xFFE7EAF0);
-        drawString(fontRenderer, "Импланты влияют на развитие", cardLeft + 14, top + 134, MUTED);
-        drawString(fontRenderer, "и характеристики персонажа.", cardLeft + 14, top + 150, MUTED);
-        drawString(fontRenderer, "Скрипты: " + CyberwareClientState.getScripts() + " / 7", cardLeft + 14, top + 188, 0xFFE7EAF0);
-        drawString(fontRenderer, "Восстановление: 1 за 10 сек.", cardLeft + 14, top + 210, MUTED);
+        drawString(fontRenderer, "Имплантов установлено: " + installedCount(), cardLeft + 14, top + 110, 0xFFE7EAF0);
+        drawString(fontRenderer, "Скрипты: " + CyberwareClientState.getScripts() + " / 7", cardLeft + 14, top + 140, 0xFFE7EAF0);
+        drawString(fontRenderer, "Физическое улучшение: " + (CyberwareClientState.getPhysicalUpgradeLevel() > 0 ? "уровень 1" : "не открыто"),
+                cardLeft + 14, top + 170, MUTED);
+        drawString(fontRenderer, "Прогресс: " + CyberwareClientState.getPhysicalUpgradeKills() + " / 10 убийств",
+                cardLeft + 14, top + 192, MUTED);
+    }
+
+    private int installedCount() {
+        int count = 0;
+        for (int i = 0; i < CyberwareNetwork.SLOT_KEYS.length; i++) {
+            if (!CyberwareClientState.getInstalledId(i).isEmpty()) count++;
+        }
+        return count;
     }
 
     private void drawStatRow(int left, int y, String label, String value) {
@@ -114,53 +116,99 @@ public class ImplantScreen extends GuiScreen {
     }
 
     private void drawImplants(int left, int right, int top, int height, int mouseX, int mouseY) {
-        int width = right - left;
+        int drawWidth = right - left;
         mc.getTextureManager().bindTexture(IMPLANT_BACKGROUND);
-        drawModalRectWithCustomSizedTexture(left, top, 0, 0, width, height, IMAGE_WIDTH, IMAGE_HEIGHT);
-
-        // The illustration has four equipment groups on the right. Put each equipped
-        // implant into the first card of its group; the unused cards stay as artwork.
-        drawInstalledImplant(left, top, width, height, 1, 978, 176, mouseX, mouseY); // OS
-        drawInstalledImplant(left, top, width, height, 2, 978, 337, mouseX, mouseY); // Arms
-        drawInstalledImplant(left, top, width, height, 3, 978, 456, mouseX, mouseY); // Face
-        drawInstalledImplant(left, top, width, height, 0, 978, 576, mouseX, mouseY); // Nervous system
+        drawModalRectWithCustomSizedTexture(left, top, 0, 0, drawWidth, height, IMAGE_WIDTH, IMAGE_HEIGHT);
+        drawInstalledImplant(left, top, drawWidth, height, 1, 978, 176, mouseX, mouseY);
+        drawInstalledImplant(left, top, drawWidth, height, 2, 978, 337, mouseX, mouseY);
+        drawInstalledImplant(left, top, drawWidth, height, 3, 978, 456, mouseX, mouseY);
+        drawInstalledImplant(left, top, drawWidth, height, 0, 978, 576, mouseX, mouseY);
     }
 
-    private void drawInstalledImplant(int left, int top, int width, int height, int equipmentSlot,
+    private void drawInstalledImplant(int left, int top, int width, int height, int slot,
                                       int imageX, int imageY, int mouseX, int mouseY) {
-        String itemId = CyberwareClientState.getInstalledId(equipmentSlot);
+        String itemId = CyberwareClientState.getInstalledId(slot);
         if (itemId == null || itemId.isEmpty()) return;
         Item item = Item.REGISTRY.getObject(new ResourceLocation(itemId));
         if (item == null) return;
-
-        int x = left + Math.round((imageX / (float) IMAGE_WIDTH) * width);
-        int y = top + Math.round((imageY / (float) IMAGE_HEIGHT) * height);
-        // The artwork's gray card is roughly 76x76 source pixels.
-        int cardWidth = Math.max(1, Math.round((76.0F / IMAGE_WIDTH) * width));
-        int cardHeight = Math.max(1, Math.round((76.0F / IMAGE_HEIGHT) * height));
-        int iconX = x + (cardWidth - 16) / 2;
-        int iconY = y + (cardHeight - 16) / 2;
+        int x = left + Math.round(imageX / (float) IMAGE_WIDTH * width);
+        int y = top + Math.round(imageY / (float) IMAGE_HEIGHT * height);
+        int cardWidth = Math.max(1, Math.round(76.0F / IMAGE_WIDTH * width));
+        int cardHeight = Math.max(1, Math.round(76.0F / IMAGE_HEIGHT * height));
         ItemStack stack = new ItemStack(item);
-        mc.getRenderItem().renderItemAndEffectIntoGUI(stack, iconX, iconY);
+        mc.getRenderItem().renderItemAndEffectIntoGUI(stack,
+                x + (cardWidth - 16) / 2, y + (cardHeight - 16) / 2);
         if (mouseX >= x && mouseX < x + cardWidth && mouseY >= y && mouseY < y + cardHeight) {
             renderToolTip(stack, mouseX, mouseY);
         }
     }
 
     private void drawAbilities(int left, int right, int top) {
-        drawString(fontRenderer, "РАЗВИТИЕ СПОСОБНОСТЕЙ", left + 12, top + 70, 0xFFE7EAF0);
-        drawPanelCard(left + 12, top + 96, right - 12, top + 172);
-        drawString(fontRenderer, "Уровень способностей", left + 26, top + 112, MUTED);
-        drawString(fontRenderer, "0", left + 26, top + 140, YELLOW);
-        drawString(fontRenderer, "Опыт и уровень будут расти за убийства враждебных мобов.",
-                left + 12, top + 194, 0xFFE7EAF0);
-        drawString(fontRenderer, "Импланты смогут улучшать характеристики и давать способности.",
-                left + 12, top + 218, MUTED);
-        drawString(fontRenderer, "Заданий и квестов не предусмотрено.", left + 12, top + 250, MUTED);
+        drawString(fontRenderer, "АКТИВНЫЕ СПОСОБНОСТИ И УЛУЧШЕНИЯ", left + 12, top + 70, 0xFFE7EAF0);
+        drawPanelCard(left + 12, top + 96, right - 12, top + 132, 0xAA17212C);
+        drawString(fontRenderer, "Физическое улучшение: "
+                        + (CyberwareClientState.getPhysicalUpgradeLevel() > 0 ? "разблокировано" : "не разблокировано"),
+                left + 24, top + 110, YELLOW);
+
+        int y = top + 150;
+        boolean hasSandevistan = false;
+        for (int slot = 0; slot < CyberwareNetwork.SLOT_KEYS.length; slot++) {
+            String id = CyberwareClientState.getInstalledId(slot);
+            if (id.isEmpty()) continue;
+            Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
+            if (item == null) continue;
+            String title = new ItemStack(item).getDisplayName();
+            String ability = abilityFor(id);
+            drawPanelCard(left + 12, y, right - 12, y + 42, 0xAA17212C);
+            drawString(fontRenderer, title, left + 24, y + 7, 0xFFE7EAF0);
+            drawString(fontRenderer, ability, left + 24, y + 23, MUTED);
+            if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.SANDEVISTAN_APOGEE))
+                    || id.equals(idOf(com.nitrolit.cybermine.item.ModItems.ZETATECH_SANDEVISTAN))
+                    || id.equals(idOf(com.nitrolit.cybermine.item.ModItems.MILITECH_SONG))) hasSandevistan = true;
+            y += 48;
+        }
+        if (!hasSandevistan) {
+            drawString(fontRenderer, "Установи сандевистан в слот ОС, чтобы открыть ускорение при беге.",
+                    left + 12, y + 8, MUTED);
+        } else {
+            drawString(fontRenderer, "Бонус ускорения действует только во время бега.", left + 12, y + 8, MUTED);
+            drawString(fontRenderer, "Улучшение открывается после 10 убийств враждебных мобов.",
+                    left + 12, y + 24, MUTED);
+            drawString(fontRenderer, "Прогресс: " + CyberwareClientState.getPhysicalUpgradeKills() + " / 10",
+                    left + 12, y + 40, YELLOW);
+        }
     }
 
-    private void drawPanelCard(int left, int top, int right, int bottom) {
-        drawRect(left, top, right, bottom, 0xAA17212C);
+    private String abilityFor(String id) {
+        int level = CyberwareClientState.getPhysicalUpgradeLevel();
+        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.SANDEVISTAN_APOGEE)))
+            return "Скорость III" + (level > 0 ? " → IV" : "") + " при беге; обновление 100 мс";
+        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.ZETATECH_SANDEVISTAN)))
+            return "Скорость II" + (level > 0 ? " → III" : "") + " при беге; обновление 300 мс";
+        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.MILITECH_SONG)))
+            return "Скорость III" + (level > 0 ? " → V" : "") + " при беге; обновление 400 мс";
+        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.KEREZNIKOV)))
+            return "Нервная система установлена; активные эффекты пока не настроены";
+        if (slotForId(id) == 2) return "Имплант рук установлен; активные эффекты пока не настроены";
+        if (slotForId(id) == 3) return "Кироси установлен; активные эффекты пока не настроены";
+        return "Имплант установлен";
+    }
+
+    private int slotForId(String id) {
+        Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
+        return item == null ? -1 : com.nitrolit.cybermine.item.ModItems.getSlot(item);
+    }
+
+    private String idOf(Item item) {
+        return item.getRegistryName() == null ? "" : item.getRegistryName().toString();
+    }
+
+    private void drawAbilitiesOld(int left, int right, int top) {
+        drawString(fontRenderer, "Опыт и уровень будут расти за убийства враждебных мобов.", left + 12, top + 194, 0xFFE7EAF0);
+    }
+
+    private void drawPanelCard(int left, int top, int right, int bottom, int color) {
+        drawRect(left, top, right, bottom, color);
         drawRect(left, top, right, top + 1, 0x88FFC928);
         drawRect(left, bottom - 1, right, bottom, 0x55374654);
     }
@@ -168,10 +216,10 @@ public class ImplantScreen extends GuiScreen {
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         if (mouseButton == 0) {
-            int panelWidth = Math.min(940, this.width - 24);
-            int panelHeight = Math.min(600, this.height - 24);
-            int left = (this.width - panelWidth) / 2;
-            int top = (this.height - panelHeight) / 2;
+            int panelWidth = Math.min(940, width - 24);
+            int panelHeight = Math.min(600, height - 24);
+            int left = (width - panelWidth) / 2;
+            int top = (height - panelHeight) / 2;
             int sidebarWidth = Math.min(176, panelWidth / 3);
             for (int i = 0; i < SECTIONS.length; i++) {
                 int itemTop = top + 48 + i * 42;
@@ -186,8 +234,5 @@ public class ImplantScreen extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
-    @Override
-    public boolean doesGuiPauseGame() {
-        return false;
-    }
+    @Override public boolean doesGuiPauseGame() { return false; }
 }
