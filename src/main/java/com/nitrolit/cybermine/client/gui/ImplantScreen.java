@@ -18,6 +18,7 @@ public class ImplantScreen extends GuiScreen {
             new ResourceLocation("cybermine", "textures/gui/implant_background.png");
     private static final int IMAGE_WIDTH = 1366;
     private static final int IMAGE_HEIGHT = 768;
+    private static final float IMPLANT_IMAGE_SCALE = 0.70F;
     private int selectedSection;
     private long sectionChangedAt;
 
@@ -115,8 +116,9 @@ public class ImplantScreen extends GuiScreen {
 
     private void drawImplants(int left, int right, int top, int height, int mouseX, int mouseY) {
         int availableWidth = right - left;
-        // Fit the complete 16:9 illustration into the page without cropping or stretching.
-        float imageScale = Math.min(availableWidth / (float) IMAGE_WIDTH, height / (float) IMAGE_HEIGHT);
+        // Scale down from the maximum fit so the full diagram is comfortably visible.
+        float fitScale = Math.min(availableWidth / (float) IMAGE_WIDTH, height / (float) IMAGE_HEIGHT);
+        float imageScale = fitScale * IMPLANT_IMAGE_SCALE;
         int imageWidth = Math.max(1, Math.round(IMAGE_WIDTH * imageScale));
         int imageHeight = Math.max(1, Math.round(IMAGE_HEIGHT * imageScale));
         int imageLeft = left + (availableWidth - imageWidth) / 2;
@@ -182,7 +184,7 @@ public class ImplantScreen extends GuiScreen {
 
     private String abilityFor(String id) {
         int level = CyberwareClientState.getPhysicalUpgradeLevel();
-        if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE)) return "Скорость III" + (level > 0 ? " → IV" : "") + " при беге; обновление 100 мс";
+        if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE))) return "Скорость III" + (level > 0 ? " → IV" : "") + " при беге; обновление 100 мс";
         if (id.equals(idOf(ModItems.ZETATECH_SANDEVISTAN))) return "Скорость II" + (level > 0 ? " → III" : "") + " при беге; обновление 300 мс";
         if (id.equals(idOf(ModItems.MILITECH_SONG))) return "Скорость III" + (level > 0 ? " → V" : "") + " при беге; обновление 400 мс";
         if (id.equals(idOf(ModItems.KEREZNIKOV))) return "Нервная система установлена; активные эффекты пока не настроены";
