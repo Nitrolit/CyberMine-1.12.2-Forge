@@ -9,6 +9,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
@@ -26,6 +30,37 @@ public class TimeDilationEvents {
         if (TimeDilationState.tickServer()) CyberwareNetwork.broadcastTimeDilation();
     }
 
+    /** Always replace cached client data with this player's saved server data on join. */
+    @SubscribeEvent
+    public void onPlayerLogin(PlayerLoggedInEvent event) {
+        if (event.player instanceof EntityPlayerMP) {
+            CyberwareNetwork.syncPlayerState((EntityPlayerMP) event.player);
+        }
+    }
+
+    /** Copy CyberMine's saved player data when vanilla creates a respawn clone. */
+    @SubscribeEvent
+    public void onPlayerClone(PlayerEvent.Clone event) {
+        NBTTagCompound oldRoot = event.getOriginal().getEntityData();
+        NBTTagCompound oldPersisted = oldRoot.getCompoundTag(PERSISTED);
+        NBTTagCompound newRoot = event.getEntityPlayer().getEntityData();
+        newRoot.setTag(PERSISTED, oldPersisted.copy());
+    }
+
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+        if (event.player instanceof EntityPlayerMP) {
+            CyberwareNetwork.syncPlayerState((EntityPlayerMP) event.player);
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerChangedDimension(PlayerChangedDimensionEvent event) {
+        if (event.player instanceof EntityPlayerMP) {
+            CyberwareNetwork.syncPlayerState((EntityPlayerMP) event.player);
+        }
+    }
+
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.world.isRemote
@@ -36,7 +71,6 @@ public class TimeDilationEvents {
         if (scriptsChanged) CyberwareNetwork.syncPlayerState(player);
     }
 
-    /** First ten hostile kills with a Sandevistan unlock its per-player physical upgrade. */
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntityLiving().getAttackingEntity() instanceof EntityPlayerMP)
@@ -57,7 +91,6 @@ public class TimeDilationEvents {
         }
         persisted.setInteger(UPGRADE_KILLS, kills);
         persisted.setInteger(PHYSICAL_LEVEL, level);
-        // Refresh this player's character/ability screen immediately after progress changes.
         CyberwareNetwork.syncPlayerState(player);
     }
 
@@ -70,7 +103,6 @@ public class TimeDilationEvents {
             persisted.setInteger(SPRINT_TICKS, 0);
             return;
         }
-
         int ticks = persisted.getInteger(SPRINT_TICKS) + 1;
         if (ticks >= profile.intervalTicks) {
             ticks = 0;
@@ -110,7 +142,6 @@ public class TimeDilationEvents {
         private final int intervalTicks;
         private final int baseAmplifier;
         private final int upgradeAmplifier;
-
         private SprintProfile(int intervalTicks, int baseAmplifier, int upgradeAmplifier) {
             this.intervalTicks = intervalTicks;
             this.baseAmplifier = baseAmplifier;

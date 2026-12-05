@@ -71,7 +71,6 @@ public final class CyberwareNetwork {
         return Math.max(0, Math.min(9, getPersisted(player).getInteger(UPGRADE_KILLS_KEY)));
     }
 
-    /** Called once per server player tick; scripts regenerate at one per ten seconds, capped at seven. */
     public static boolean tickScriptRegeneration(EntityPlayerMP player) {
         NBTTagCompound persisted = getPersisted(player);
         int scripts = getScripts(player);
@@ -89,15 +88,34 @@ public final class CyberwareNetwork {
         return false;
     }
 
-    /** Sends this player's authoritative equipment, resources and upgrade progress to their client. */
+    /** Sends this player's authoritative installed implants and ability progress to their client. */
     public static void syncPlayerState(EntityPlayerMP player) {
-        NBTTagCompound equipment = getEquipment(player);
-        String[] installed = new String[SLOT_KEYS.length];
-        for (int i = 0; i < installed.length; i++) installed[i] = equipment.getString(SLOT_KEYS[i]);
         NBTTagCompound persisted = getPersisted(player);
-        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player),
-                Math.max(0, Math.min(1, persisted.getInteger(PHYSICAL_LEVEL_KEY))),
-                Math.max(0, Math.min(9, persisted.getInteger(UPGRADE_KILLS_KEY)))), player);
+        NBTTagCompound equipment = persisted.getCompoundTag("CyberMineEquipment");
+        String[] installed = new String[SLOT_KEYS.length];
+        for (int i = 0; i < installed.length; i++) {
+            String itemId = equipment.getString(SLOT_KEYS[i]);
+            Item item = null;
+            if (!itemId.isEmpty()) {
+                try {
+                    item = Item.REGISTRY.getObject(new ResourceLocation(itemId));
+                } catch (IllegalArgumentException ignored) {
+                    // Corrupt/outdated saved IDs are treated as empty slots.
+                }
+            }
+            if (!(item instanceof CyberMineItem) || ModItems.getSlot(item) != i) {
+                equipment.removeTag(SLOT_KEYS[i]);
+                installed[i] = "";
+            } else {
+                installed[i] = item.getRegistryName().toString();
+            }
+        }
+        persisted.setTag("CyberMineEquipment", equipment);
+        int level = Math.max(0, Math.min(1, persisted.getInteger(PHYSICAL_LEVEL_KEY)));
+        int kills = Math.max(0, Math.min(9, persisted.getInteger(UPGRADE_KILLS_KEY)));
+        persisted.setInteger(PHYSICAL_LEVEL_KEY, level);
+        persisted.setInteger(UPGRADE_KILLS_KEY, kills);
+        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player), level, kills), player);
         sendTimeDilationSync(player);
     }
 
@@ -162,7 +180,12 @@ public final class CyberwareNetwork {
             NBTTagCompound persisted = getPersisted(player);
 
             if (message.action == 1) {
-                Item item = Item.REGISTRY.getObject(new ResourceLocation(message.itemId));
+                Item item;
+                try {
+                    item = Item.REGISTRY.getObject(new ResourceLocation(message.itemId));
+                } catch (IllegalArgumentException ignored) {
+                    return;
+                }
                 if (!(item instanceof CyberMineItem) || ModItems.getSlot(item) != message.slot) return;
                 if (!equipment.getString(SLOT_KEYS[message.slot]).isEmpty()) {
                     player.sendMessage(new TextComponentString("Этот слот уже занят. Сначала снимите установленный имплант."));
@@ -184,7 +207,12 @@ public final class CyberwareNetwork {
             } else if (message.action == 2) {
                 String itemId = equipment.getString(SLOT_KEYS[message.slot]);
                 if (itemId.isEmpty()) return;
-                Item item = Item.REGISTRY.getObject(new ResourceLocation(itemId));
+                Item item;
+                try {
+                    item = Item.REGISTRY.getObject(new ResourceLocation(itemId));
+                } catch (IllegalArgumentException ignored) {
+                    item = null;
+                }
                 if (item != null) {
                     ItemStack stack = new ItemStack(item);
                     if (!player.inventory.addItemStackToInventory(stack)) player.dropItem(stack, false);
@@ -197,11 +225,15 @@ public final class CyberwareNetwork {
             }
         }
 
-        /** Returns {rate denominator, duration seconds}, or null if no Sandevistan is installed. */
         private int[] getSandevistanSettings(EntityPlayerMP player) {
             String installed = getEquipment(player).getString(SLOT_KEYS[1]);
             if (installed.isEmpty()) return null;
-            Item item = Item.REGISTRY.getObject(new ResourceLocation(installed));
+            Item item;
+            try {
+                item = Item.REGISTRY.getObject(new ResourceLocation(installed));
+            } catch (IllegalArgumentException ignored) {
+                return null;
+            }
             if (item == ModItems.SANDEVISTAN_APOGEE) return new int[] {2, 12};
             if (item == ModItems.ZETATECH_SANDEVISTAN) return new int[] {8, 7};
             if (item == ModItems.MILITECH_SONG) return new int[] {7, 5};
@@ -217,22 +249,15 @@ public final class CyberwareNetwork {
         public SyncMessage() { }
         public SyncMessage(String[] values, int scripts) { this(values, scripts, 0, 0); }
         public SyncMessage(String[] values, int scripts, int physicalLevel, int upgradeKills) {
-            installed = values;
-            this.scripts = scripts;
-            this.physicalLevel = physicalLevel;
-            this.upgradeKills = upgradeKills;
+            installed = values; this.scripts = scripts; this.physicalLevel = physicalLevel; this.upgradeKills = upgradeKills;
         }
         @Override public void toBytes(ByteBuf buf) {
             for (String value : installed) ByteBufUtils.writeUTF8String(buf, value == null ? "" : value);
-            buf.writeInt(scripts);
-            buf.writeInt(physicalLevel);
-            buf.writeInt(upgradeKills);
+            buf.writeInt(scripts); buf.writeInt(physicalLevel); buf.writeInt(upgradeKills);
         }
         @Override public void fromBytes(ByteBuf buf) {
             for (int i = 0; i < installed.length; i++) installed[i] = ByteBufUtils.readUTF8String(buf);
-            scripts = buf.readInt();
-            physicalLevel = buf.readInt();
-            upgradeKills = buf.readInt();
+            scripts = buf.readInt(); physicalLevel = buf.readInt(); upgradeKills = buf.readInt();
         }
     }
 
