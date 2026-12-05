@@ -95,10 +95,8 @@ public class ImplantScreen extends GuiScreen {
         drawString(fontRenderer, "СОСТОЯНИЕ", cardLeft + 14, top + 84, YELLOW);
         drawString(fontRenderer, "Имплантов установлено: " + installedCount(), cardLeft + 14, top + 110, 0xFFE7EAF0);
         drawString(fontRenderer, "Скрипты: " + CyberwareClientState.getScripts() + " / 7", cardLeft + 14, top + 140, 0xFFE7EAF0);
-        drawString(fontRenderer, "Физическое улучшение: " + (CyberwareClientState.getPhysicalUpgradeLevel() > 0 ? "уровень 1" : "не открыто"),
-                cardLeft + 14, top + 170, MUTED);
-        drawString(fontRenderer, "Прогресс: " + CyberwareClientState.getPhysicalUpgradeKills() + " / 10 убийств",
-                cardLeft + 14, top + 192, MUTED);
+        drawString(fontRenderer, "Физическое улучшение: " + (CyberwareClientState.getPhysicalUpgradeLevel() > 0 ? "уровень 1" : "не открыто"), cardLeft + 14, top + 170, MUTED);
+        drawString(fontRenderer, "Прогресс: " + CyberwareClientState.getPhysicalUpgradeKills() + " / 10 убийств", cardLeft + 14, top + 192, MUTED);
     }
 
     private int installedCount() {
@@ -116,13 +114,21 @@ public class ImplantScreen extends GuiScreen {
     }
 
     private void drawImplants(int left, int right, int top, int height, int mouseX, int mouseY) {
-        int drawWidth = right - left;
+        int availableWidth = right - left;
+        // Fit the complete 16:9 illustration into the page without cropping or stretching.
+        float imageScale = Math.min(availableWidth / (float) IMAGE_WIDTH, height / (float) IMAGE_HEIGHT);
+        int imageWidth = Math.max(1, Math.round(IMAGE_WIDTH * imageScale));
+        int imageHeight = Math.max(1, Math.round(IMAGE_HEIGHT * imageScale));
+        int imageLeft = left + (availableWidth - imageWidth) / 2;
+        int imageTop = top + (height - imageHeight) / 2;
+
         mc.getTextureManager().bindTexture(IMPLANT_BACKGROUND);
-        drawModalRectWithCustomSizedTexture(left, top, 0, 0, drawWidth, height, IMAGE_WIDTH, IMAGE_HEIGHT);
-        drawInstalledImplant(left, top, drawWidth, height, 1, 978, 176, mouseX, mouseY);
-        drawInstalledImplant(left, top, drawWidth, height, 2, 978, 337, mouseX, mouseY);
-        drawInstalledImplant(left, top, drawWidth, height, 3, 978, 456, mouseX, mouseY);
-        drawInstalledImplant(left, top, drawWidth, height, 0, 978, 576, mouseX, mouseY);
+        drawModalRectWithCustomSizedTexture(imageLeft, imageTop, 0, 0,
+                imageWidth, imageHeight, IMAGE_WIDTH, IMAGE_HEIGHT);
+        drawInstalledImplant(imageLeft, imageTop, imageWidth, imageHeight, 1, 978, 176, mouseX, mouseY);
+        drawInstalledImplant(imageLeft, imageTop, imageWidth, imageHeight, 2, 978, 337, mouseX, mouseY);
+        drawInstalledImplant(imageLeft, imageTop, imageWidth, imageHeight, 3, 978, 456, mouseX, mouseY);
+        drawInstalledImplant(imageLeft, imageTop, imageWidth, imageHeight, 0, 978, 576, mouseX, mouseY);
     }
 
     private void drawInstalledImplant(int left, int top, int width, int height, int slot,
@@ -157,9 +163,8 @@ public class ImplantScreen extends GuiScreen {
             if (id.isEmpty()) continue;
             Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
             if (item == null) continue;
-            String title = new ItemStack(item).getDisplayName();
             drawPanelCard(left + 12, y, right - 12, y + 42, 0xAA17212C);
-            drawString(fontRenderer, title, left + 24, y + 7, 0xFFE7EAF0);
+            drawString(fontRenderer, new ItemStack(item).getDisplayName(), left + 24, y + 7, 0xFFE7EAF0);
             drawString(fontRenderer, abilityFor(id), left + 24, y + 23, MUTED);
             if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE))
                     || id.equals(idOf(ModItems.ZETATECH_SANDEVISTAN))
@@ -167,27 +172,20 @@ public class ImplantScreen extends GuiScreen {
             y += 48;
         }
         if (!hasSandevistan) {
-            drawString(fontRenderer, "Установи сандевистан в слот ОС, чтобы открыть ускорение при беге.",
-                    left + 12, y + 8, MUTED);
+            drawString(fontRenderer, "Установи сандевистан в слот ОС, чтобы открыть ускорение при беге.", left + 12, y + 8, MUTED);
         } else {
             drawString(fontRenderer, "Бонус ускорения действует только во время бега.", left + 12, y + 8, MUTED);
-            drawString(fontRenderer, "Улучшение открывается после 10 убийств враждебных мобов.",
-                    left + 12, y + 24, MUTED);
-            drawString(fontRenderer, "Прогресс: " + CyberwareClientState.getPhysicalUpgradeKills() + " / 10",
-                    left + 12, y + 40, YELLOW);
+            drawString(fontRenderer, "Улучшение открывается после 10 убийств враждебных мобов.", left + 12, y + 24, MUTED);
+            drawString(fontRenderer, "Прогресс: " + CyberwareClientState.getPhysicalUpgradeKills() + " / 10", left + 12, y + 40, YELLOW);
         }
     }
 
     private String abilityFor(String id) {
         int level = CyberwareClientState.getPhysicalUpgradeLevel();
-        if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE)))
-            return "Скорость III" + (level > 0 ? " → IV" : "") + " при беге; обновление 100 мс";
-        if (id.equals(idOf(ModItems.ZETATECH_SANDEVISTAN)))
-            return "Скорость II" + (level > 0 ? " → III" : "") + " при беге; обновление 300 мс";
-        if (id.equals(idOf(ModItems.MILITECH_SONG)))
-            return "Скорость III" + (level > 0 ? " → V" : "") + " при беге; обновление 400 мс";
-        if (id.equals(idOf(ModItems.KEREZNIKOV)))
-            return "Нервная система установлена; активные эффекты пока не настроены";
+        if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE)) return "Скорость III" + (level > 0 ? " → IV" : "") + " при беге; обновление 100 мс";
+        if (id.equals(idOf(ModItems.ZETATECH_SANDEVISTAN))) return "Скорость II" + (level > 0 ? " → III" : "") + " при беге; обновление 300 мс";
+        if (id.equals(idOf(ModItems.MILITECH_SONG))) return "Скорость III" + (level > 0 ? " → V" : "") + " при беге; обновление 400 мс";
+        if (id.equals(idOf(ModItems.KEREZNIKOV))) return "Нервная система установлена; активные эффекты пока не настроены";
         if (slotForId(id) == 2) return "Имплант рук установлен; активные эффекты пока не настроены";
         if (slotForId(id) == 3) return "Кироси установлен; активные эффекты пока не настроены";
         return "Имплант установлен";
