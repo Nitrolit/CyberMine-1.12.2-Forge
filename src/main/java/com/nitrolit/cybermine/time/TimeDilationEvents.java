@@ -10,10 +10,10 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public class TimeDilationEvents {
@@ -38,7 +38,7 @@ public class TimeDilationEvents {
         }
     }
 
-    /** Copy CyberMine's saved player data when vanilla creates a respawn clone. */
+    /** Copy the mod's saved player data when vanilla creates a respawn clone. */
     @SubscribeEvent
     public void onPlayerClone(PlayerEvent.Clone event) {
         NBTTagCompound oldRoot = event.getOriginal().getEntityData();
