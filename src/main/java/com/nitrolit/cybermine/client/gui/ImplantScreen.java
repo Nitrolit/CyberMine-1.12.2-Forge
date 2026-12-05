@@ -1,9 +1,9 @@
 package com.nitrolit.cybermine.client.gui;
 
 import com.nitrolit.cybermine.client.CyberwareClientState;
+import com.nitrolit.cybermine.item.ModItems;
 import com.nitrolit.cybermine.network.CyberwareNetwork;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -91,7 +91,7 @@ public class ImplantScreen extends GuiScreen {
 
         int cardLeft = left + Math.max(310, (right - left) / 2);
         int cardRight = right - 12;
-        drawPanelCard(cardLeft, top + 70, cardRight, top + 250);
+        drawPanelCard(cardLeft, top + 70, cardRight, top + 250, 0xAA17212C);
         drawString(fontRenderer, "СОСТОЯНИЕ", cardLeft + 14, top + 84, YELLOW);
         drawString(fontRenderer, "Имплантов установлено: " + installedCount(), cardLeft + 14, top + 110, 0xFFE7EAF0);
         drawString(fontRenderer, "Скрипты: " + CyberwareClientState.getScripts() + " / 7", cardLeft + 14, top + 140, 0xFFE7EAF0);
@@ -158,13 +158,12 @@ public class ImplantScreen extends GuiScreen {
             Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
             if (item == null) continue;
             String title = new ItemStack(item).getDisplayName();
-            String ability = abilityFor(id);
             drawPanelCard(left + 12, y, right - 12, y + 42, 0xAA17212C);
             drawString(fontRenderer, title, left + 24, y + 7, 0xFFE7EAF0);
-            drawString(fontRenderer, ability, left + 24, y + 23, MUTED);
-            if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.SANDEVISTAN_APOGEE))
-                    || id.equals(idOf(com.nitrolit.cybermine.item.ModItems.ZETATECH_SANDEVISTAN))
-                    || id.equals(idOf(com.nitrolit.cybermine.item.ModItems.MILITECH_SONG))) hasSandevistan = true;
+            drawString(fontRenderer, abilityFor(id), left + 24, y + 23, MUTED);
+            if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE))
+                    || id.equals(idOf(ModItems.ZETATECH_SANDEVISTAN))
+                    || id.equals(idOf(ModItems.MILITECH_SONG))) hasSandevistan = true;
             y += 48;
         }
         if (!hasSandevistan) {
@@ -181,13 +180,13 @@ public class ImplantScreen extends GuiScreen {
 
     private String abilityFor(String id) {
         int level = CyberwareClientState.getPhysicalUpgradeLevel();
-        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.SANDEVISTAN_APOGEE)))
+        if (id.equals(idOf(ModItems.SANDEVISTAN_APOGEE)))
             return "Скорость III" + (level > 0 ? " → IV" : "") + " при беге; обновление 100 мс";
-        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.ZETATECH_SANDEVISTAN)))
+        if (id.equals(idOf(ModItems.ZETATECH_SANDEVISTAN)))
             return "Скорость II" + (level > 0 ? " → III" : "") + " при беге; обновление 300 мс";
-        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.MILITECH_SONG)))
+        if (id.equals(idOf(ModItems.MILITECH_SONG)))
             return "Скорость III" + (level > 0 ? " → V" : "") + " при беге; обновление 400 мс";
-        if (id.equals(idOf(com.nitrolit.cybermine.item.ModItems.KEREZNIKOV)))
+        if (id.equals(idOf(ModItems.KEREZNIKOV)))
             return "Нервная система установлена; активные эффекты пока не настроены";
         if (slotForId(id) == 2) return "Имплант рук установлен; активные эффекты пока не настроены";
         if (slotForId(id) == 3) return "Кироси установлен; активные эффекты пока не настроены";
@@ -196,15 +195,11 @@ public class ImplantScreen extends GuiScreen {
 
     private int slotForId(String id) {
         Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
-        return item == null ? -1 : com.nitrolit.cybermine.item.ModItems.getSlot(item);
+        return item == null ? -1 : ModItems.getSlot(item);
     }
 
     private String idOf(Item item) {
         return item.getRegistryName() == null ? "" : item.getRegistryName().toString();
-    }
-
-    private void drawAbilitiesOld(int left, int right, int top) {
-        drawString(fontRenderer, "Опыт и уровень будут расти за убийства враждебных мобов.", left + 12, top + 194, 0xFFE7EAF0);
     }
 
     private void drawPanelCard(int left, int top, int right, int bottom, int color) {
