@@ -23,14 +23,14 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * the real mob and the server's entity state is never modified.
  */
 public final class HallucinationClient {
-    private final Random RANDOM = new Random();
+    private static HallucinationClient INSTANCE;\n    private final Random RANDOM = new Random();
     private UUID targetId;
     private int delayTicks;
     private int remainingTicks;
     private int replacement;
     private boolean renderingIllusion;
 
-    public HallucinationClient() { }
+    public HallucinationClient() { INSTANCE = this; }\n\n    public static void startStageOneForLocalPlayer() {\n        if (INSTANCE != null) INSTANCE.beginStageOne();\n    }
 
     public void beginStageOne() {
         targetId = null;
