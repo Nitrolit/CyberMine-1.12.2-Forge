@@ -163,7 +163,7 @@ public class ImplantScreen extends GuiScreen {
         drawString(fontRenderer, "Двойной прыжок", left + 24, y + 7, 0xFFE7EAF0);
         drawString(fontRenderer, CyberwareClientState.isDoubleJumpUsed()
                 ? "Использован — восстановится после приземления"
-                : "Готов — управление: повторное нажатие прыжка в воздухе", left + 24, y + 23, MUTED);
+                : "Готов — управление пока не назначено", left + 24, y + 23, MUTED);
         y += 48;
         boolean hasSandevistan = false;
         for (int slot = 0; slot < CyberwareNetwork.SLOT_KEYS.length; slot++) {
