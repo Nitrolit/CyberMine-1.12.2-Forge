@@ -23,16 +23,16 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * the real mob and the server's entity state is never modified.
  */
 public final class HallucinationClient {
-    private static final Random RANDOM = new Random();
-    private static UUID targetId;
-    private static int delayTicks;
-    private static int remainingTicks;
-    private static int replacement;
-    private static boolean renderingIllusion;
+    private final Random RANDOM = new Random();
+    private UUID targetId;
+    private int delayTicks;
+    private int remainingTicks;
+    private int replacement;
+    private boolean renderingIllusion;
 
-    private HallucinationClient() { }
+    public HallucinationClient() { }
 
-    public static void beginStageOne() {
+    public void beginStageOne() {
         targetId = null;
         delayTicks = 20 + RANDOM.nextInt(41);
         remainingTicks = 0;
@@ -40,7 +40,7 @@ public final class HallucinationClient {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null || mc.world == null) {
@@ -60,7 +60,7 @@ public final class HallucinationClient {
         }
     }
 
-    private static void chooseTarget(World world, Entity player) {
+    private void chooseTarget(World world, Entity player) {
         EntityLivingBase selected = null;
         double bestDistance = 12.0D * 12.0D;
         for (Entity entity : world.loadedEntityList) {
@@ -80,7 +80,7 @@ public final class HallucinationClient {
     }
 
     @SubscribeEvent
-    public static void onRenderLiving(RenderLivingEvent.Pre<EntityLivingBase> event) {
+    public void onRenderLiving(RenderLivingEvent.Pre<EntityLivingBase> event) {
         if (renderingIllusion || targetId == null || remainingTicks <= 0) return;
         EntityLivingBase real = event.getEntity();
         if (!targetId.equals(real.getUniqueID())) return;
@@ -108,7 +108,7 @@ public final class HallucinationClient {
         }
     }
 
-    private static EntityLivingBase createReplacement(EntityLivingBase real) {
+    private EntityLivingBase createReplacement(EntityLivingBase real) {
         World world = real.world;
         switch (replacement) {
             case 0: return new EntitySpider(world);
@@ -117,7 +117,7 @@ public final class HallucinationClient {
         }
     }
 
-    private static void clear() {
+    private void clear() {
         targetId = null;
         delayTicks = 0;
         remainingTicks = 0;
