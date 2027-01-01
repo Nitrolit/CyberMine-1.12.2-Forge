@@ -2,6 +2,7 @@ package com.nitrolit.cybermine.proxy;
 
 import com.nitrolit.cybermine.client.ClientDealerEvents;
 import com.nitrolit.cybermine.client.ClientEvents;
+import com.nitrolit.cybermine.client.HallucinationClient;
 import com.nitrolit.cybermine.client.RenderCyberwareDealer;
 import com.nitrolit.cybermine.entity.EntityCyberwareDealer;
 import net.minecraft.client.settings.KeyBinding;
@@ -21,6 +22,7 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.registerKeyBinding(TOGGLE_TIME_DILATION);
         RenderingRegistry.registerEntityRenderingHandler(EntityCyberwareDealer.class, RenderCyberwareDealer::new);
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
+        MinecraftForge.EVENT_BUS.register(new HallucinationClient());
         MinecraftForge.EVENT_BUS.register(new ClientDealerEvents());
     }
 }
