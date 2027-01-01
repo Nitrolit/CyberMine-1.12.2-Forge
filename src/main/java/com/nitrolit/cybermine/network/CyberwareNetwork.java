@@ -190,7 +190,7 @@ public final class CyberwareNetwork {
                 }
                 setScripts(player, scripts - 4);
                 TimeDilationState.activate(settings[0], settings[1], player.getUniqueID());
-                CyberpsychosisManager.recordAbilityUse(player);
+                recordSuccessfulAbility(player);
                 broadcastTimeDilation();
                 syncPlayerState(player);
                 return;
