@@ -1,5 +1,6 @@
 package com.nitrolit.cybermine.network;
 
+import com.nitrolit.cybermine.ability.AbilityManager;
 import com.nitrolit.cybermine.client.CyberwareClientState;
 import com.nitrolit.cybermine.client.TimeDilationClientState;
 import com.nitrolit.cybermine.item.CyberMineItem;
@@ -41,6 +42,7 @@ public final class CyberwareNetwork {
     public static void equip(int slot, Item item) { CHANNEL.sendToServer(new ActionMessage((byte) 1, slot, item.getRegistryName().toString())); }
     public static void remove(int slot) { CHANNEL.sendToServer(new ActionMessage((byte) 2, slot, "")); }
     public static void toggleTimeDilation() { CHANNEL.sendToServer(new ActionMessage((byte) 3, -1, "")); }
+    public static void requestDoubleJump() { CHANNEL.sendToServer(new ActionMessage((byte) 4, -1, "")); }
 
     private static NBTTagCompound getEquipment(EntityPlayerMP player) {
         return getPersisted(player).getCompoundTag("CyberMineEquipment");
@@ -115,7 +117,8 @@ public final class CyberwareNetwork {
         int kills = Math.max(0, Math.min(9, persisted.getInteger(UPGRADE_KILLS_KEY)));
         persisted.setInteger(PHYSICAL_LEVEL_KEY, level);
         persisted.setInteger(UPGRADE_KILLS_KEY, kills);
-        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player), level, kills), player);
+        CHANNEL.sendTo(new SyncMessage(installed, getScripts(player), level, kills,
+                AbilityManager.isDoubleJumpUsed(player)), player);
         sendTimeDilationSync(player);
     }
 
@@ -148,6 +151,10 @@ public final class CyberwareNetwork {
 
         private void handle(EntityPlayerMP player, ActionMessage message) {
             if (message.action == 0) { syncPlayerState(player); return; }
+            if (message.action == 4) {
+                if (AbilityManager.tryActivateDoubleJump(player)) syncPlayerState(player);
+                return;
+            }
             if (message.action == 3) {
                 if (TimeDilationState.isActive()) {
                     if (!TimeDilationState.isOwnedBy(player.getUniqueID())) {
@@ -246,18 +253,23 @@ public final class CyberwareNetwork {
         private int scripts = 7;
         private int physicalLevel;
         private int upgradeKills;
+        private boolean doubleJumpUsed;
         public SyncMessage() { }
         public SyncMessage(String[] values, int scripts) { this(values, scripts, 0, 0); }
         public SyncMessage(String[] values, int scripts, int physicalLevel, int upgradeKills) {
-            installed = values; this.scripts = scripts; this.physicalLevel = physicalLevel; this.upgradeKills = upgradeKills;
+            this(values, scripts, physicalLevel, upgradeKills, false);
+        }
+        public SyncMessage(String[] values, int scripts, int physicalLevel, int upgradeKills, boolean doubleJumpUsed) {
+            installed = values; this.scripts = scripts; this.physicalLevel = physicalLevel;
+            this.upgradeKills = upgradeKills; this.doubleJumpUsed = doubleJumpUsed;
         }
         @Override public void toBytes(ByteBuf buf) {
             for (String value : installed) ByteBufUtils.writeUTF8String(buf, value == null ? "" : value);
-            buf.writeInt(scripts); buf.writeInt(physicalLevel); buf.writeInt(upgradeKills);
+            buf.writeInt(scripts); buf.writeInt(physicalLevel); buf.writeInt(upgradeKills); buf.writeBoolean(doubleJumpUsed);
         }
         @Override public void fromBytes(ByteBuf buf) {
             for (int i = 0; i < installed.length; i++) installed[i] = ByteBufUtils.readUTF8String(buf);
-            scripts = buf.readInt(); physicalLevel = buf.readInt(); upgradeKills = buf.readInt();
+            scripts = buf.readInt(); physicalLevel = buf.readInt(); upgradeKills = buf.readInt(); doubleJumpUsed = buf.readBoolean();
         }
     }
 
@@ -265,7 +277,7 @@ public final class CyberwareNetwork {
         @Override public IMessage onMessage(final SyncMessage message, MessageContext context) {
             net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() ->
                     CyberwareClientState.setPlayerState(message.installed, message.scripts,
-                            message.physicalLevel, message.upgradeKills));
+                            message.physicalLevel, message.upgradeKills, message.doubleJumpUsed));
             return null;
         }
     }
