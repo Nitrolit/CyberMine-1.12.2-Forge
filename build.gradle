@@ -50,7 +50,7 @@ dependencies {
 
     // MixinBooter is an external runtime dependency; it is not shaded into CyberMine.
     compile(mixinBooter) { transitive = false }
-    annotationProcessor(mixinbooter)
+    annotationProcessor(mixinBooter)
 }
 
 processResources {
