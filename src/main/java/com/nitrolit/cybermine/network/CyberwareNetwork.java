@@ -307,7 +307,7 @@ public final class CyberwareNetwork {
     public static class HallucinationStartHandler implements IMessageHandler<HallucinationStartMessage, IMessage> {
         @Override public IMessage onMessage(final HallucinationStartMessage message, MessageContext context) {
             net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() -> {
-                if (message.stage >= 2) HallucinationClient.startStageTwoForLocalPlayer();
+                if (message.stage == 2) HallucinationClient.startStageTwoForLocalPlayer();
                 else if (message.stage == 1) HallucinationClient.startStageOneForLocalPlayer();
             });
             return null;
