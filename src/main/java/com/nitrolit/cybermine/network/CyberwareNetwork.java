@@ -1,6 +1,7 @@
 package com.nitrolit.cybermine.network;
 
 import com.nitrolit.cybermine.ability.AbilityManager;
+import com.nitrolit.cybermine.cyberpsychosis.CyberpsychosisManager;
 import com.nitrolit.cybermine.client.CyberwareClientState;
 import com.nitrolit.cybermine.client.TimeDilationClientState;
 import com.nitrolit.cybermine.item.CyberMineItem;
@@ -152,7 +153,10 @@ public final class CyberwareNetwork {
         private void handle(EntityPlayerMP player, ActionMessage message) {
             if (message.action == 0) { syncPlayerState(player); return; }
             if (message.action == 4) {
-                if (AbilityManager.tryActivateDoubleJump(player)) syncPlayerState(player);
+                if (AbilityManager.tryActivateDoubleJump(player)) {
+                    CyberpsychosisManager.recordAbilityUse(player);
+                    syncPlayerState(player);
+                }
                 return;
             }
             if (message.action == 3) {
@@ -178,6 +182,7 @@ public final class CyberwareNetwork {
                 }
                 setScripts(player, scripts - 4);
                 TimeDilationState.activate(settings[0], settings[1], player.getUniqueID());
+                CyberpsychosisManager.recordAbilityUse(player);
                 broadcastTimeDilation();
                 syncPlayerState(player);
                 return;
