@@ -1,8 +1,10 @@
 buildscript {
     repositories {
-        // Resolve common libraries from Maven Central before consulting the Forge mirror.
+        // Resolve common libraries from Maven Central before consulting Forge mirrors.
         mavenCentral()
         maven { url = 'https://maven.minecraftforge.net/' }
+        // Older ForgeGradle releases still depend on SRGUtils artifacts mirrored here.
+        maven { url = 'https://maven.neoforged.net/releases/' }
     }
     dependencies {
         // Forge 1.12.2 build 2864 uses the userdev3 format, supported by ForgeGradle 3.
@@ -48,7 +50,7 @@ dependencies {
 
     // MixinBooter is an external runtime dependency; it is not shaded into CyberMine.
     compile(mixinBooter) { transitive = false }
-    annotationProcessor(mixinBooter)
+    annotationProcessor(mixinbooter)
 }
 
 processResources {
