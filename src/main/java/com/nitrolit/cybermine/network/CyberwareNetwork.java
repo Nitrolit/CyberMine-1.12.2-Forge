@@ -48,8 +48,8 @@ public final class CyberwareNetwork {
     public static void requestDoubleJump() { CHANNEL.sendToServer(new ActionMessage((byte) 4, -1, "")); }
 
     private static void recordSuccessfulAbility(EntityPlayerMP player) {
-        if (CyberpsychosisManager.recordAbilityUse(player) && CyberpsychosisManager.getStage(player) == 1) {
-            CHANNEL.sendTo(new HallucinationStartMessage(), player);
+        if (CyberpsychosisManager.recordAbilityUse(player)) {
+            CHANNEL.sendTo(new HallucinationStartMessage(CyberpsychosisManager.getStage(player)), player);
         }
     }
 
@@ -295,16 +295,21 @@ public final class CyberwareNetwork {
         }
     }
 
-    /** Empty one-shot signal; hallucination details stay local to the affected client. */
+    /** Stage-change signal; hallucination details stay local to the affected client. */
     public static class HallucinationStartMessage implements IMessage {
-        @Override public void toBytes(ByteBuf buf) { }
-        @Override public void fromBytes(ByteBuf buf) { }
+        private int stage;
+        public HallucinationStartMessage() { }
+        public HallucinationStartMessage(int stage) { this.stage = stage; }
+        @Override public void toBytes(ByteBuf buf) { buf.writeInt(stage); }
+        @Override public void fromBytes(ByteBuf buf) { stage = buf.readInt(); }
     }
 
     public static class HallucinationStartHandler implements IMessageHandler<HallucinationStartMessage, IMessage> {
         @Override public IMessage onMessage(final HallucinationStartMessage message, MessageContext context) {
-            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(
-                    HallucinationClient::startStageOneForLocalPlayer);
+            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() -> {
+                if (message.stage >= 2) HallucinationClient.startStageTwoForLocalPlayer();
+                else if (message.stage == 1) HallucinationClient.startStageOneForLocalPlayer();
+            });
             return null;
         }
     }
