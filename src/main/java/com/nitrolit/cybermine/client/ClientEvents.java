@@ -13,6 +13,11 @@ public class ClientEvents {
     @SubscribeEvent public void onKeyInput(InputEvent.KeyInputEvent event) {
         if (ClientProxy.OPEN_MENU.isPressed()) Minecraft.getMinecraft().displayGuiScreen(new ImplantScreen());
         if (ClientProxy.TOGGLE_TIME_DILATION.isPressed()) CyberwareNetwork.toggleTimeDilation();
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player != null && mc.currentScreen == null
+                && !mc.player.onGround && mc.gameSettings.keyBindJump.isPressed()) {
+            CyberwareNetwork.requestDoubleJump();
+        }
     }
 
     @SubscribeEvent public void onRenderOverlay(RenderGameOverlayEvent.Post event) {
