@@ -3,6 +3,7 @@ package com.nitrolit.cybermine.network;
 import com.nitrolit.cybermine.ability.AbilityManager;
 import com.nitrolit.cybermine.cyberpsychosis.CyberpsychosisManager;
 import com.nitrolit.cybermine.client.CyberwareClientState;
+import com.nitrolit.cybermine.client.HallucinationClient;
 import com.nitrolit.cybermine.client.TimeDilationClientState;
 import com.nitrolit.cybermine.item.CyberMineItem;
 import com.nitrolit.cybermine.item.ModItems;
@@ -37,6 +38,7 @@ public final class CyberwareNetwork {
         CHANNEL.registerMessage(ActionHandler.class, ActionMessage.class, 0, Side.SERVER);
         CHANNEL.registerMessage(SyncHandler.class, SyncMessage.class, 1, Side.CLIENT);
         CHANNEL.registerMessage(TimeDilationSyncHandler.class, TimeDilationSyncMessage.class, 2, Side.CLIENT);
+        CHANNEL.registerMessage(HallucinationStartHandler.class, HallucinationStartMessage.class, 3, Side.CLIENT);
     }
 
     public static void requestSync() { CHANNEL.sendToServer(new ActionMessage((byte) 0, -1, "")); }
@@ -44,6 +46,12 @@ public final class CyberwareNetwork {
     public static void remove(int slot) { CHANNEL.sendToServer(new ActionMessage((byte) 2, slot, "")); }
     public static void toggleTimeDilation() { CHANNEL.sendToServer(new ActionMessage((byte) 3, -1, "")); }
     public static void requestDoubleJump() { CHANNEL.sendToServer(new ActionMessage((byte) 4, -1, "")); }
+
+    private static void recordSuccessfulAbility(EntityPlayerMP player) {
+        if (CyberpsychosisManager.recordAbilityUse(player) && CyberpsychosisManager.getStage(player) == 1) {
+            CHANNEL.sendTo(new HallucinationStartMessage(), player);
+        }
+    }
 
     private static NBTTagCompound getEquipment(EntityPlayerMP player) {
         return getPersisted(player).getCompoundTag("CyberMineEquipment");
@@ -154,7 +162,7 @@ public final class CyberwareNetwork {
             if (message.action == 0) { syncPlayerState(player); return; }
             if (message.action == 4) {
                 if (AbilityManager.tryActivateDoubleJump(player)) {
-                    CyberpsychosisManager.recordAbilityUse(player);
+                    recordSuccessfulAbility(player);
                     syncPlayerState(player);
                 }
                 return;
@@ -283,6 +291,20 @@ public final class CyberwareNetwork {
             net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() ->
                     CyberwareClientState.setPlayerState(message.installed, message.scripts,
                             message.physicalLevel, message.upgradeKills, message.doubleJumpUsed));
+            return null;
+        }
+    }
+
+    /** Empty one-shot signal; hallucination details stay local to the affected client. */
+    public static class HallucinationStartMessage implements IMessage {
+        @Override public void toBytes(ByteBuf buf) { }
+        @Override public void fromBytes(ByteBuf buf) { }
+    }
+
+    public static class HallucinationStartHandler implements IMessageHandler<HallucinationStartMessage, IMessage> {
+        @Override public IMessage onMessage(final HallucinationStartMessage message, MessageContext context) {
+            net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(
+                    HallucinationClient::startStageOneForLocalPlayer);
             return null;
         }
     }
