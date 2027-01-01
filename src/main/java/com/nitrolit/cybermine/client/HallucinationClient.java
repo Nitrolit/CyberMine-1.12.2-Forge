@@ -1,5 +1,9 @@
 package com.nitrolit.cybermine.client;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
@@ -25,10 +29,10 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public final class HallucinationClient {
     private static HallucinationClient INSTANCE;
     private final Random RANDOM = new Random();
-    private UUID targetId;
+    private final Map<UUID, Integer> targets = new HashMap<UUID, Integer>();
     private int delayTicks;
     private int remainingTicks;
-    private int replacement;
+    private int pendingStage = 1;
     private boolean renderingIllusion;
 
     public HallucinationClient() { INSTANCE = this; }
@@ -41,11 +45,15 @@ public final class HallucinationClient {
         if (INSTANCE != null) INSTANCE.beginStageTwo();
     }
 
-    public void beginStageOne() {
-        targetId = null;
+    public void beginStageOne() { beginHallucination(1); }
+
+    public void beginStageTwo() { beginHallucination(2); }
+
+    private void beginHallucination(int stage) {
+        targets.clear();
         delayTicks = 20 + RANDOM.nextInt(41);
         remainingTicks = 0;
-        replacement = RANDOM.nextInt(3);
+        pendingStage = stage;
     }
 
     @SubscribeEvent
@@ -70,31 +78,40 @@ public final class HallucinationClient {
     }
 
     private void chooseTarget(World world, Entity player) {
-        EntityLivingBase selected = null;
-        double bestDistance = 12.0D * 12.0D;
+        List<EntityLivingBase> candidates = new ArrayList<EntityLivingBase>();
         for (Entity entity : world.loadedEntityList) {
             if (!(entity instanceof EntityPig || entity instanceof EntityCow || entity instanceof EntityVillager)) continue;
-            double distance = player.getDistanceSq(entity);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                selected = (EntityLivingBase) entity;
-            }
+            if (player.getDistanceSq(entity) <= 12.0D * 12.0D) candidates.add((EntityLivingBase) entity);
         }
-        if (selected == null) {
+        if (candidates.isEmpty()) {
             clear();
             return;
         }
-        targetId = selected.getUniqueID();
+        int limit = pendingStage >= 2 ? 3 : 1;
+        while (!candidates.isEmpty() && targets.size() < limit) {
+            int nearestIndex = 0;
+            double nearestDistance = Double.MAX_VALUE;
+            for (int i = 0; i < candidates.size(); i++) {
+                double distance = player.getDistanceSq(candidates.get(i));
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestIndex = i;
+                }
+            }
+            EntityLivingBase selected = candidates.remove(nearestIndex);
+            targets.put(selected.getUniqueID(), RANDOM.nextInt(3));
+        }
         remainingTicks = 100 + RANDOM.nextInt(101);
     }
 
     @SubscribeEvent
     public void onRenderLiving(RenderLivingEvent.Pre<EntityLivingBase> event) {
-        if (renderingIllusion || targetId == null || remainingTicks <= 0) return;
+        if (renderingIllusion || targets.isEmpty() || remainingTicks <= 0) return;
         EntityLivingBase real = event.getEntity();
-        if (!targetId.equals(real.getUniqueID())) return;
+        Integer replacement = targets.get(real.getUniqueID());
+        if (replacement == null) return;
 
-        EntityLivingBase illusion = createReplacement(real);
+        EntityLivingBase illusion = createReplacement(real, replacement.intValue());
         if (illusion == null) return;
 
         event.setCanceled(true);
@@ -117,7 +134,7 @@ public final class HallucinationClient {
         }
     }
 
-    private EntityLivingBase createReplacement(EntityLivingBase real) {
+    private EntityLivingBase createReplacement(EntityLivingBase real, int replacement) {
         World world = real.world;
         switch (replacement) {
             case 0: return new EntitySpider(world);
@@ -127,7 +144,7 @@ public final class HallucinationClient {
     }
 
     private void clear() {
-        targetId = null;
+        targets.clear();
         delayTicks = 0;
         remainingTicks = 0;
     }
