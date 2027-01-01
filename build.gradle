@@ -1,7 +1,8 @@
 buildscript {
     repositories {
-        maven { url = 'https://maven.minecraftforge.net/' }
+        // Resolve common libraries from Maven Central before consulting the Forge mirror.
         mavenCentral()
+        maven { url = 'https://maven.minecraftforge.net/' }
     }
     dependencies {
         // Forge 1.12.2 build 2864 uses the userdev3 format, supported by ForgeGradle 3.
