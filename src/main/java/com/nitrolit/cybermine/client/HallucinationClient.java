@@ -37,6 +37,10 @@ public final class HallucinationClient {
         if (INSTANCE != null) INSTANCE.beginStageOne();
     }
 
+    public static void startStageTwoForLocalPlayer() {
+        if (INSTANCE != null) INSTANCE.beginStageTwo();
+    }
+
     public void beginStageOne() {
         targetId = null;
         delayTicks = 20 + RANDOM.nextInt(41);
