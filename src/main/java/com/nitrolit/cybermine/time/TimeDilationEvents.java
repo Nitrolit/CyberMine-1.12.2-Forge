@@ -1,5 +1,6 @@
 package com.nitrolit.cybermine.time;
 
+import com.nitrolit.cybermine.ability.AbilityManager;
 import com.nitrolit.cybermine.item.ModItems;
 import com.nitrolit.cybermine.network.CyberwareNetwork;
 import net.minecraft.entity.monster.IMob;
@@ -67,8 +68,9 @@ public class TimeDilationEvents {
                 || !(event.player instanceof EntityPlayerMP)) return;
         EntityPlayerMP player = (EntityPlayerMP) event.player;
         boolean scriptsChanged = CyberwareNetwork.tickScriptRegeneration(player);
+        boolean abilityChanged = AbilityManager.tick(player);
         tickSprintEnhancement(player);
-        if (scriptsChanged) CyberwareNetwork.syncPlayerState(player);
+        if (scriptsChanged || abilityChanged) CyberwareNetwork.syncPlayerState(player);
     }
 
     @SubscribeEvent
