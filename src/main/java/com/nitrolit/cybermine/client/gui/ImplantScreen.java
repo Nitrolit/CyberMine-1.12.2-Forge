@@ -159,6 +159,12 @@ public class ImplantScreen extends GuiScreen {
                 left + 24, top + 110, YELLOW);
 
         int y = top + 150;
+        drawPanelCard(left + 12, y, right - 12, y + 42, 0xAA17212C);
+        drawString(fontRenderer, "Двойной прыжок", left + 24, y + 7, 0xFFE7EAF0);
+        drawString(fontRenderer, CyberwareClientState.isDoubleJumpUsed()
+                ? "Использован — восстановится после приземления"
+                : "Готов — управление: повторное нажатие прыжка в воздухе", left + 24, y + 23, MUTED);
+        y += 48;
         boolean hasSandevistan = false;
         for (int slot = 0; slot < CyberwareNetwork.SLOT_KEYS.length; slot++) {
             String id = CyberwareClientState.getInstalledId(slot);
